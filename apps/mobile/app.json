@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Tally",
+    "slug": "tally-mobile",
+    "version": "0.1.0",
+    "scheme": "tally",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.tally.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Capture store receipts and job-site work photos for itemized bills.",
+        "NSMicrophoneUsageDescription": "Record quick voice notes to log labor hours and materials."
+      }
+    },
+    "android": {
+      "package": "com.tally.mobile",
+      "permissions": ["CAMERA", "RECORD_AUDIO"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-camera",
+      "expo-av"
+    ]
+  }
+}
