@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tally v1 — Forest Design &amp; Agent Chat Workbench</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .phone-frame {
+      width: 380px;
+      max-width: 100%;
+      height: 730px;
+      border-radius: 36px;
+      box-shadow: 0 24px 56px -16px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .phone-frame ::selection { background: rgba(15, 118, 110, 0.22); color: #0d1f1c; }
+    .phone-frame input, .phone-frame textarea { caret-color: var(--app-accent); }
+    .phone-frame button:focus-visible, .phone-frame input:focus-visible, .phone-frame textarea:focus-visible {
+      outline: 2px solid var(--app-accent);
+      outline-offset: 1px;
+    }
+
+    /* Default Signature Identity: Forest */
+    #workbench[data-palette="forest"] {
+      --app-accent: #0f766e;
+      --app-accent-deep: #0b4f4a;
+      --app-accent-soft: #e3f2ef;
+      --app-accent-fg: #ffffff;
+      --app-on-accent-muted: #c7eae4;
+      --app-surface: #ffffff;
+      --app-surface-subtle: #f4f7f5;
+      --app-ink: #0d1f1c;
+      --app-muted: #4a615c;
+      --app-line: #d7e2dc;
+    }
+    #workbench[data-palette="amber"] {
+      --app-accent: #d97706;
+      --app-accent-deep: #92400e;
+      --app-accent-soft: #fef3c7;
+      --app-accent-fg: #ffffff;
+      --app-on-accent-muted: #fde68a;
+      --app-surface: #ffffff;
+      --app-surface-subtle: #faf8f5;
+      --app-ink: #1c1917;
+      --app-muted: #57534e;
+      --app-line: #e7e5e4;
+    }
+    #workbench[data-palette="cobalt"] {
+      --app-accent: #2563eb;
+      --app-accent-deep: #1e3a8a;
+      --app-accent-soft: #dbeafe;
+      --app-accent-fg: #ffffff;
+      --app-on-accent-muted: #bfdbfe;
+      --app-surface: #ffffff;
+      --app-surface-subtle: #f5f7fb;
+      --app-ink: #0f172a;
+      --app-muted: #475569;
+      --app-line: #dbe3ef;
+    }
+    #workbench[data-palette="daylight"] {
+      --app-accent: #064e3b;
+      --app-accent-deep: #022c22;
+      --app-accent-soft: #d1fae5;
+      --app-accent-fg: #ffffff;
+      --app-on-accent-muted: #a7f3d0;
+      --app-surface: #ffffff;
+      --app-surface-subtle: #edf2ef;
+      --app-ink: #000000;
+      --app-muted: #1f2937;
+      --app-line: #64748b;
+    }
+
+    .app-bg { background: var(--app-surface-subtle); color: var(--app-ink); }
+    .app-card { background: var(--app-surface); border: 1px solid var(--app-line); }
+    .app-accent-bg { background: var(--app-accent); color: var(--app-accent-fg); }
+    .app-accent-gradient {
+      background: linear-gradient(145deg, var(--app-accent-deep) 0%, var(--app-accent) 100%);
+      color: var(--app-accent-fg);
+    }
+    .app-on-accent-muted { color: var(--app-on-accent-muted); }
+    .app-accent-soft { background: var(--app-accent-soft); color: var(--app-accent); }
+    .app-accent-text { color: var(--app-accent); }
+    .app-muted { color: var(--app-muted); }
+    .app-border { border-color: var(--app-line); }
+    .receipt-paper {
+      background: repeating-linear-gradient(0deg, #fffdf7, #fffdf7 22px, #f5f1e6 23px);
+      color: #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 md:p-6">
+  <div id="workbench" data-palette="forest" class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Top Workbench Control Bar -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-700 text-white">v1.5 Impeccable Polish</span>
+            <h1 class="text-base font-bold tracking-tight">Tally — Finalized Front-End v1 Workbench</h1>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">
+            Toggle <strong>Free vs. Pro</strong> to compare visual prestige &amp; speed upgrades (while Free keeps 100% core functionality), and test the new <strong>Agent Chat</strong> tab to talk through receipts live.
+          </p>
+        </div>
+        <button id="btnResetDemo" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition">
+          Reset Demo
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <!-- Tier Toggle (Primary focus!) -->
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">Plan Tier (Incl. 5-Day No-Card Trial)</div>
+          <div class="flex gap-1">
+            <button data-set-tier="free" class="flex-1 px-2 py-1.5 rounded-md font-semibold border border-[var(--border)]">Free</button>
+            <button data-set-tier="trial" class="flex-1 px-2 py-1.5 rounded-md font-semibold border border-[var(--border)]">5d Trial</button>
+            <button data-set-tier="pro" class="flex-1 px-2 py-1.5 rounded-md font-semibold border border-[var(--border)]">Pro ($4.99)</button>
+          </div>
+        </div>
+
+        <!-- Palette Switcher -->
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">Palette (Forest Selected)</div>
+          <div class="flex flex-wrap gap-1">
+            <button data-set-palette="forest" class="px-2 py-1.5 rounded-md font-medium border border-[var(--border)]">Forest</button>
+            <button data-set-palette="daylight" class="px-2 py-1.5 rounded-md font-medium border border-[var(--border)]">Forest Sun</button>
+            <button data-set-palette="amber" class="px-2 py-1.5 rounded-md font-medium border border-[var(--border)]">Amber</button>
+            <button data-set-palette="cobalt" class="px-2 py-1.5 rounded-md font-medium border border-[var(--border)]">Cobalt</button>
+          </div>
+        </div>
+
+        <!-- Connectivity -->
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">Job-Site Connectivity</div>
+          <div class="flex gap-1.5">
+            <button data-set-net="online" class="flex-1 px-2.5 py-1.5 rounded-md font-medium border border-[var(--border)]">Online (5G)</button>
+            <button data-set-net="offline" class="flex-1 px-2.5 py-1.5 rounded-md font-medium border border-[var(--border)]">Offline</button>
+          </div>
+        </div>
+
+        <!-- Tax Mode -->
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">Per-Category Tax (8.25%)</div>
+          <select id="taxModeSelect" class="w-full px-2.5 py-1.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs">
+            <option value="materials_only">Materials Only (8.25%)</option>
+            <option value="materials_and_labor">Materials + Labor (8.25%)</option>
+            <option value="none">No Sales Tax (0%)</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Side-by-Side Interactive Stage -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start justify-items-center">
+
+      <!-- LEFT: WORKER STANDALONE MOBILE APP -->
+      <div class="w-full flex flex-col items-center space-y-3">
+        <div class="flex items-center justify-between w-full max-w-[380px]">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Worker App (Expo)</span>
+          <div class="flex flex-wrap gap-1 text-xs">
+            <button data-screen="auth" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Login</button>
+            <button data-screen="dashboard" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Jobs</button>
+            <button data-screen="stream" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Stream</button>
+            <button data-screen="agent" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Agent</button>
+            <button data-screen="triage" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Triage</button>
+            <button data-screen="bill" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Bill</button>
+            <button data-screen="settings" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Settings</button>
+            <button data-screen="account" class="px-2 py-1 rounded-md border border-[var(--border)] font-medium">Account</button>
+          </div>
+        </div>
+
+        <div class="phone-frame border-4 border-[var(--border)] app-bg">
+          <!-- Mobile Status Bar -->
+          <div class="px-5 pt-3 pb-2 flex items-center justify-between text-xs font-semibold app-card border-x-0 border-t-0 shrink-0">
+            <div class="flex items-center gap-2">
+              <span>9:41</span>
+              <span id="proSpeedBadge" class="hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-xs">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Fast-Lane
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="offlineStatusPill" class="hidden px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">Offline Queue</span>
+              <span id="signalLabel" class="app-muted">5G</span>
+            </div>
+          </div>
+
+          <!-- Top App Page Tabs (Jobs | Clients | Settings | Account) -->
+          <nav id="topAppTabs" class="hidden grid grid-cols-4 app-card border-x-0 border-t-0 text-xs font-bold shrink-0">
+            <button type="button" data-top-tab="dashboard" class="py-2.5 text-center border-b-2 transition">Jobs</button>
+            <button type="button" data-top-tab="clients" class="py-2.5 text-center border-b-2 transition">Clients</button>
+            <button type="button" data-top-tab="settings" class="py-2.5 text-center border-b-2 transition">Settings</button>
+            <button type="button" data-top-tab="account" class="py-2.5 text-center border-b-2 transition">Account</button>
+          </nav>
+
+          <!-- Dynamic Mobile Screen Content -->
+          <div id="mobileViewport" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+
+          <!-- Subtle In-App Banner Ad (FREE TIER ONLY) -->
+          <div id="freeBannerAd" class="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 shrink-0">
+            <div class="flex items-center gap-2 truncate">
+              <span class="px-1 py-0.5 rounded bg-slate-200 text-slate-700 font-bold">Ad</span>
+              <span class="truncate">Pro Trade Supply — 10% off fasteners</span>
+            </div>
+            <button id="btnBannerUpgrade" class="font-bold app-accent-text shrink-0 ml-2 underline">Go Pro</button>
+          </div>
+
+          <!-- Persistent Mobile Capture Dock (Dashboard & Stream) -->
+          <div id="captureDock" class="p-3 app-card border-x-0 border-b-0 flex items-center justify-between gap-2 shrink-0">
+            <button id="btnSnapReceipt" class="flex-1 py-2.5 px-2.5 rounded-xl app-accent-bg font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span id="snapBtnLabel">Snap Receipt</span>
+            </button>
+            <button id="btnVoiceLog" class="flex-1 py-2.5 px-2.5 rounded-xl app-accent-soft font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+              Voice Log
+            </button>
+            <button id="btnBatchSnap" class="hidden py-2.5 px-2.5 rounded-xl bg-emerald-950 text-emerald-100 font-bold text-xs inline-flex items-center gap-1 active:scale-95 transition" title="Pro: Batch scan multiple receipts at once">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
+              Batch
+            </button>
+          </div>
+
+          <!-- Multimodal Agent Chat Composer (Camera + Mic + Text — Only on Agent tab) -->
+          <div id="agentInputBar" class="hidden app-card border-x-0 border-b-0 shrink-0">
+            <!-- Quick Camera Mode Tray (toggled by Camera button) -->
+            <div id="agentCameraTray" class="hidden px-3 pt-2 pb-1 flex items-center gap-2 border-b app-border bg-slate-50/80 text-xs">
+              <span class="app-muted font-semibold">Attach:</span>
+              <button type="button" id="btnChatSnapReceipt" class="px-2.5 py-1 rounded-lg app-accent-bg font-bold inline-flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+                Receipt
+              </button>
+              <button type="button" id="btnChatSnapWork" class="px-2.5 py-1 rounded-lg app-accent-soft font-bold inline-flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                Work Photo
+              </button>
+              <button type="button" id="btnChatCamClose" class="ml-auto app-muted font-bold px-1">Close</button>
+            </div>
+
+            <!-- Live Voice Recording Strip (toggled by Mic button) -->
+            <div id="agentVoiceStrip" class="hidden px-3 py-2 flex items-center justify-between gap-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-900">
+              <div class="flex items-center gap-2 font-bold">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+                <span id="voiceRecLabel" class="tabular-nums">Listening 0:00…</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnCancelVoice" class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 font-semibold">Cancel</button>
+                <button type="button" id="btnStopSendVoice" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Send Voice</button>
+              </div>
+            </div>
+
+            <form id="agentChatForm" class="p-2.5 flex items-center gap-1.5">
+              <button type="button" id="btnChatCamera" class="w-9 h-9 rounded-xl app-accent-soft flex items-center justify-center shrink-0 active:scale-95 transition" title="Snap Receipt or Work Photo">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </button>
+              <button type="button" id="btnChatMic" class="w-9 h-9 rounded-xl app-accent-soft flex items-center justify-center shrink-0 active:scale-95 transition" title="Record Voice Note">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+              </button>
+              <input id="agentTextInput" type="text" placeholder="Type, snap, or speak..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border app-border bg-white text-xs text-slate-900 focus:outline-none" />
+              <button type="submit" class="px-3 py-2 rounded-xl app-accent-bg text-xs font-bold shrink-0 active:scale-95 transition">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: LIVE HOMEOWNER WEB BILL (/b/miller-deck) -->
+      <div class="w-full flex flex-col items-center space-y-3">
+        <div class="flex items-center justify-between w-full max-w-[380px]">
+          <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Client Web Bill (Zero Login)</span>
+          <span id="clientBillTierTag" class="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-200 text-slate-800">Standard Free Bill</span>
+        </div>
+
+        <div class="phone-frame border-4 border-[var(--border)] app-bg">
+          <!-- Simulated Mobile Browser Bar -->
+          <div class="px-4 py-2.5 app-card border-x-0 border-t-0 flex items-center justify-between gap-2 text-xs shrink-0">
+            <div class="flex-1 px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-mono truncate flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              tally.app/b/miller-deck
+            </div>
+            <button id="btnDownloadPdf" class="px-2.5 py-1 rounded-lg border app-border font-bold text-xs hover:opacity-80">
+              PDF
+            </button>
+          </div>
+
+          <!-- Dynamic Client Web Bill Content -->
+          <div id="clientBillViewport" class="flex-1 overflow-y-auto"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Proof Inspector Modal -->
+    <div id="proofModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 id="proofModalTitle" class="font-bold text-sm">Verified Proof</h3>
+          <button id="closeProofModal" class="px-2 py-1 rounded-md border border-[var(--border)] text-xs">Close</button>
+        </div>
+        <div id="proofModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg z-50"></div>
+
+  </div>
+
+  <script>
+    const ICO = {
+      receipt: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>`,
+      mic: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>`,
+      lock: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      bolt: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+      chat: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+      phone: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+      spark: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z"/></svg>`,
+      alert: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      check: `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`
+    };
+
+    function formatCents(cents) {
+      const sign = cents < 0 ? "-" : "";
+      return sign + "$" + (Math.abs(cents) / 100).toFixed(2);
+    }
+
+    function isProActive() {
+      return state.tier === "pro" || state.tier === "trial";
+    }
+
+    function createInitialState() {
+      return {
+        palette: "forest",
+        tier: "trial", // New account starts on 5-Day No-Card Free Pro Trial!
+        trialDaysLeft: 5,
+        network: "online",
+        mobileScreen: "dashboard", // Show Top Page Tabs + 5-Day Trial right away!
+        authStep: "signin",
+        phoneInput: "(415) 555-0194",
+        otpInput: "",
+        profile: {
+          businessName: "Mike's Craft & Repair",
+          trade: "Handyman",
+          customTrade: "",
+          hourlyDollars: 55,
+          licenses: ["CA-904812"],
+          licenseDraft: "",
+          venmo: "@mikescraft",
+          zelle: "mike@craftrepair.com",
+          cashApp: "$mikescraft",
+          footerNote: "Thank you for your business!"
+        },
+        billViewMode: "client",
+        taxRateBps: 825,
+        taxMode: "materials_only",
+        discountCents: 0,
+        undoStack: [],
+        processingBanner: null, // simulates Standard vs Fast-Lane speed
+
+        timerRunning: false,
+        timerSeconds: 5120,
+
+        homeDepotPricingMode: "pass_through",
+        homeDepotMarkupPct: 15,
+        homeDepotRolledUp: false,
+        homeDepotStoreTaxExempt: false,
+        lowConfidenceConfirmed: false,
+        standingRuleSaved: false,
+        chatContextLabel: "The Home Depot #4092 ($134.77)",
+
+        clarifications: [
+          {
+            id: "c_double_tax",
+            type: "store_tax",
+            resolved: false,
+            text: "Home Depot already charged $10.27 sales tax. Avoid double-taxing Sarah Miller?",
+            primary: "Bill Taxed Cost (No Extra Tax)",
+            secondary: "Use Pre-Tax + Apply My 8.25%"
+          },
+          {
+            id: "c_rollup",
+            type: "rollup",
+            resolved: false,
+            text: "Home Depot receipt has 5 lines ($124.50). Roll up into 1 clean line or keep itemized?",
+            primary: "Keep Itemized",
+            secondary: "Roll Up as 1 Line"
+          }
+        ],
+
+        evidenceStream: [
+          { id: "ev_hd", type: "receipt_photo", title: "The Home Depot #4092", meta: "Today · 5 items · $134.77 printed", speedTag: "⚡ 1.1s", status: "ready", clickable: true },
+          { id: "ev_voice", type: "voice_note", title: "Voice Note (0:09)", meta: "\"Finished 4 hrs deck joist repair & flashing @ $85/hr\"", speedTag: "⚡ 0.9s", status: "ready", clickable: false },
+          { id: "ev_work", type: "work_photo", title: "Before & After — Joist & Ledger", meta: "2 photos attached to client documentation", speedTag: null, status: "ready", clickable: false }
+        ],
+
+        lineItems: [
+          { id: "l1", section: "labor", description: "Deck joist replacement & ledger flashing", qty: 4, unit: "hr", costCents: 5500, taxable: true, excluded: false, evidenceId: null, confidence: 1 },
+          { id: "m1", section: "materials", description: "Simpson Hurricane Tie Brackets (10-Pack)", raw: "SIMP H2.5A HURR TIE 10PK", qty: 2, unit: "ea", costCents: 2499, taxable: true, excluded: false, evidenceId: "ev_hd", confidence: 0.98 },
+          { id: "m2", section: "materials", description: "2x8x12 Pressure-Treated Pine Joist", raw: "2X8-12FT PT #2 PRIME", qty: 2, unit: "ea", costCents: 1977, taxable: true, excluded: false, evidenceId: "ev_hd", confidence: 0.95 },
+          { id: "m3", section: "materials", description: "3-Inch Exterior Structural Screws (Box)", raw: "GRK R4 #9X3-1/8 100CT", qty: 1, unit: "ea", costCents: 3498, taxable: true, excluded: false, evidenceId: "ev_hd", confidence: 0.72 },
+          { id: "m4", section: "materials", description: "Gatorade Frost 28oz (Personal)", raw: "GATORADE 28OZ", qty: 1, unit: "ea", costCents: 349, taxable: true, excluded: true, evidenceId: "ev_hd", confidence: 0.99 },
+          { id: "m5", section: "materials", description: "Cowhide Work Gloves (Personal Tool)", raw: "FIRM GRIP LTHR GLV", qty: 1, unit: "ea", costCents: 1498, taxable: true, excluded: true, evidenceId: "ev_hd", confidence: 0.96 }
+        ],
+
+        payments: [
+          { id: "p1", amountCents: 15000, type: "deposit", method: "Zelle", note: "Materials deposit (Nov 19)" }
+        ],
+
+        chatMessages: [
+          {
+            id: "msg1",
+            role: "agent",
+            text: "I scanned your Home Depot #4092 slip ($134.77). I automatically excluded your Gatorade ($3.49) and Work Gloves ($14.98) so Sarah isn't billed for personal items. Want to walk through anything on this receipt or adjust the bill?",
+            actionSummary: null,
+            canUndo: false
+          }
+        ]
+      };
+    }
+
+    let state = createInitialState();
+    let timerInterval = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function computeLedger() {
+      const privacyLocked = state.homeDepotPricingMode === "markup";
+      const markupPct = privacyLocked ? state.homeDepotMarkupPct : 0;
+
+      let laborCents = 0;
+      let materialsCents = 0;
+      let otherCents = 0;
+      let taxableBaseCents = 0;
+      let internalMaterialsCostCents = 0;
+      let internalMarkupProfitCents = 0;
+
+      const activeItems = state.lineItems.filter(i => !i.excluded);
+
+      const computedLines = activeItems.map(item => {
+        const appliesMarkup = item.evidenceId === "ev_hd" && privacyLocked;
+        const unitBillable = appliesMarkup ? Math.round(item.costCents * (1 + markupPct / 100)) : item.costCents;
+        const lineCost = Math.round(item.qty * item.costCents);
+        const lineBillable = Math.round(item.qty * unitBillable);
+
+        const exemptFromDoubleTax = item.evidenceId === "ev_hd" && state.homeDepotStoreTaxExempt;
+        const isTaxed =
+          !exemptFromDoubleTax &&
+          item.taxable &&
+          ((state.taxMode === "materials_only" && item.section === "materials") ||
+           (state.taxMode === "materials_and_labor" && (item.section === "materials" || item.section === "labor")));
+
+        if (item.section === "labor") laborCents += lineBillable;
+        else if (item.section === "materials") {
+          materialsCents += lineBillable;
+          internalMaterialsCostCents += lineCost;
+          internalMarkupProfitCents += (lineBillable - lineCost);
+        } else {
+          otherCents += lineBillable;
+        }
+
+        if (isTaxed) taxableBaseCents += lineBillable;
+        const canShowReceiptProof = item.evidenceId === "ev_hd" && !privacyLocked;
+        return { ...item, unitBillable, lineCost, lineBillable, isTaxed, canShowReceiptProof };
+      });
+
+      const subtotalCents = laborCents + materialsCents + otherCents;
+      const discountCents = Math.min(state.discountCents, subtotalCents);
+      const adjustedTaxBase = subtotalCents > 0 ? Math.round(taxableBaseCents * ((subtotalCents - discountCents) / subtotalCents)) : 0;
+      const taxCents = Math.round((adjustedTaxBase * state.taxRateBps) / 10000);
+      const totalCents = subtotalCents - discountCents + taxCents;
+      const paidCents = state.payments.reduce((s, p) => s + p.amountCents, 0);
+      const balanceDueCents = Math.max(0, totalCents - paidCents);
+      const internalNetRevenueCents = subtotalCents - discountCents - internalMaterialsCostCents;
+      const marginPct = subtotalCents > 0 ? Math.round((internalNetRevenueCents / (subtotalCents - discountCents)) * 100) : 0;
+
+      return {
+        privacyLocked,
+        markupPct,
+        computedLines,
+        laborCents,
+        materialsCents,
+        otherCents,
+        subtotalCents,
+        discountCents,
+        taxCents,
+        totalCents,
+        paidCents,
+        balanceDueCents,
+        internalMaterialsCostCents,
+        internalMarkupProfitCents,
+        internalNetRevenueCents,
+        marginPct
+      };
+    }
+
+    function formatTimer(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderJobSubHeader(ledger) {
+      return `
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <button onclick="switchScreen('dashboard')" class="text-xs app-accent-text font-bold">← All Jobs</button>
+              <h2 class="text-base font-extrabold leading-tight mt-0.5">Miller Deck Repair</h2>
+              <p class="text-xs app-muted">Sarah Miller · Due <strong class="tabular-nums">${formatCents(ledger.balanceDueCents)}</strong></p>
+            </div>
+            <button onclick="toggleTimer()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold tabular-nums flex items-center gap-1.5 ${state.timerRunning ? "bg-rose-600 text-white" : "app-card"}">
+              <span>${state.timerRunning ? "⏸" : "▶"}</span>
+              <span id="timerReadout">${formatTimer(state.timerSeconds)}</span>
+            </button>
+          </div>
+
+          <!-- 3-Tab Job Workspace Bar: Stream | Agent | Bill -->
+          <div class="grid grid-cols-3 p-1 rounded-xl bg-slate-200/75 text-xs font-bold gap-1">
+            <button onclick="switchScreen('stream')" class="py-1.5 rounded-lg transition ${state.mobileScreen === "stream" ? "app-card shadow-sm" : "app-muted"}">
+              Stream (${state.evidenceStream.length})
+            </button>
+            <button onclick="switchScreen('agent')" class="py-1.5 rounded-lg inline-flex items-center justify-center gap-1 transition ${state.mobileScreen === "agent" ? "app-accent-bg shadow-sm" : "app-muted"}">
+              ${ICO.chat} Agent
+            </button>
+            <button onclick="switchScreen('bill')" class="py-1.5 rounded-lg transition ${state.mobileScreen === "bill" ? "app-card shadow-sm" : "app-muted"}">
+              Live Bill
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToolbarState() {
+      document.getElementById("workbench").setAttribute("data-palette", state.palette);
+      document.querySelectorAll("[data-set-palette]").forEach(btn => {
+        const active = btn.dataset.setPalette === state.palette;
+        btn.className = `px-2 py-1.5 rounded-md font-medium border text-xs transition ${
+          active ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "border-[var(--border)] hover:bg-[var(--secondary)]"
+        }`;
+      });
+      document.querySelectorAll("[data-set-tier]").forEach(btn => {
+        const active = btn.dataset.setTier === state.tier;
+        btn.className = `flex-1 px-2.5 py-1.5 rounded-md font-semibold border text-xs transition ${
+          active ? "bg-emerald-700 text-white border-transparent" : "border-[var(--border)] hover:bg-[var(--secondary)]"
+        }`;
+      });
+      document.querySelectorAll("[data-set-net]").forEach(btn => {
+        const active = btn.dataset.setNet === state.network;
+        btn.className = `flex-1 px-2.5 py-1.5 rounded-md font-medium border text-xs transition ${
+          active ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "border-[var(--border)] hover:bg-[var(--secondary)]"
+        }`;
+      });
+      document.querySelectorAll("[data-screen]").forEach(btn => {
+        const active = btn.dataset.screen === state.mobileScreen;
+        btn.className = `px-2 py-1 rounded-md border text-xs font-semibold transition ${
+          active ? "bg-emerald-700 text-white border-transparent" : "border-[var(--border)] hover:bg-[var(--secondary)]"
+        }`;
+      });
+
+      document.getElementById("taxModeSelect").value = state.taxMode;
+      const proOn = isProActive();
+      const isAuth = state.mobileScreen === "auth";
+      document.getElementById("topAppTabs").classList.toggle("hidden", isAuth);
+
+      const jobScreens = ["dashboard", "stream", "agent", "triage", "bill"];
+      document.querySelectorAll("[data-top-tab]").forEach(btn => {
+        const tab = btn.dataset.topTab;
+        const active = tab === "dashboard" ? jobScreens.includes(state.mobileScreen) : state.mobileScreen === tab;
+        btn.className = `py-2.5 text-center border-b-2 transition ${
+          active ? "app-accent-text border-teal-700 font-extrabold bg-emerald-50/50" : "app-muted border-transparent hover:opacity-80"
+        }`;
+      });
+
+      const hideAd = proOn || isAuth;
+      document.getElementById("freeBannerAd").classList.toggle("hidden", hideAd);
+      document.getElementById("proSpeedBadge").classList.toggle("hidden", !proOn || isAuth);
+      document.getElementById("btnBatchSnap").classList.toggle("hidden", !proOn);
+      document.getElementById("offlineStatusPill").classList.toggle("hidden", state.network === "online");
+      document.getElementById("signalLabel").textContent = state.network === "online" ? "5G" : "No Signal";
+
+      const showCaptureDock = state.mobileScreen === "dashboard" || state.mobileScreen === "stream";
+      document.getElementById("captureDock").classList.toggle("hidden", !showCaptureDock);
+      document.getElementById("agentInputBar").classList.toggle("hidden", state.mobileScreen !== "agent");
+
+      const tierTag = document.getElementById("clientBillTierTag");
+      if (state.tier === "trial") {
+        tierTag.textContent = "5-Day Free Pro Trial Bill";
+        tierTag.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-700 text-white";
+      } else if (state.tier === "pro") {
+        tierTag.textContent = "Pro Branded Studio Bill";
+        tierTag.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-700 text-white";
+      } else {
+        tierTag.textContent = "Standard Free Bill";
+        tierTag.className = "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-200 text-slate-800";
+      }
+    }
+
+    function getInitials(name) {
+      const parts = (name || "T").trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function renderMobileScreen(ledger) {
+      const vp = document.getElementById("mobileViewport");
+
+      if (state.mobileScreen === "auth") {
+        if (state.authStep === "signin") {
+          vp.innerHTML = `
+            <div class="min-h-full flex flex-col justify-between py-3 space-y-5">
+              <!-- Hero Brand Block -->
+              <div class="space-y-4 pt-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-12 h-12 rounded-2xl app-accent-gradient flex items-center justify-center font-black text-xl shadow-md">T</div>
+                  <div>
+                    <div class="text-xl font-black tracking-tight leading-none">Tally</div>
+                    <div class="text-xs app-muted font-medium mt-0.5">Field Billing &amp; Receipts</div>
+                  </div>
+                </div>
+
+                <div class="space-y-2 pt-2">
+                  <h2 class="text-2xl font-black tracking-tight leading-tight">
+                    Snap receipts.<br />Send bills clients trust.
+                  </h2>
+                  <p class="text-xs app-muted leading-relaxed">
+                    Built for independent tradespeople. Capture crumpled store slips, voice hours, and job photos—even offline in a basement.
+                  </p>
+                </div>
+
+                <!-- Value Proof Pills (1.75px SVG Icons) -->
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full app-accent-soft font-bold">${ICO.receipt} Scan Slips</span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full app-accent-soft font-bold">${ICO.mic} Voice Hours</span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full app-accent-soft font-bold">${ICO.lock} Hide Markups</span>
+                </div>
+              </div>
+
+              <!-- 1-Tap Auth Actions (Large 44px+ Thumb Targets) -->
+              <div class="space-y-2.5 pt-4">
+                <button onclick="completeSignIn('Apple')" class="w-full min-h-[46px] px-4 rounded-2xl bg-slate-950 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+                  <span>Continue with Apple</span>
+                </button>
+                <button onclick="completeSignIn('Google')" class="w-full min-h-[46px] px-4 rounded-2xl app-card font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+                  <span class="font-black text-emerald-700">G</span>
+                  <span>Continue with Google</span>
+                </button>
+                <button onclick="setAuthStep('phone_entry')" class="w-full min-h-[46px] px-4 rounded-2xl app-accent-bg font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+                  ${ICO.phone}
+                  <span>Continue with Phone Number</span>
+                </button>
+
+                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs text-center font-semibold inline-flex items-center justify-center gap-1.5 w-full">
+                  ${ICO.spark}
+                  <span><strong>5 days of Pro free</strong> for new accounts — no card needed</span>
+                </div>
+
+                <div class="pt-1 text-center text-xs app-muted leading-relaxed">
+                  Automatically reverts to Free (never locks your jobs) · Zero payment fees
+                </div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.authStep === "phone_entry") {
+          vp.innerHTML = `
+            <div class="space-y-5 py-2">
+              <button onclick="setAuthStep('signin')" class="text-xs app-accent-text font-bold">← Back</button>
+
+              <div class="space-y-1.5">
+                <h2 class="text-xl font-black tracking-tight">Enter your mobile number</h2>
+                <p class="text-xs app-muted">We'll text a 6-digit login code. No passwords to forget on a job site.</p>
+              </div>
+
+              <div class="space-y-3">
+                <div class="space-y-1">
+                  <label class="text-xs font-bold app-muted">Mobile Number (US/CA)</label>
+                  <div class="flex items-center gap-2">
+                    <span class="px-3 py-3 rounded-xl app-card text-xs font-bold">+1</span>
+                    <input id="inpPhone" type="tel" value="${escapeHtml(state.phoneInput)}" oninput="state.phoneInput = this.value" placeholder="(415) 555-0194" class="flex-1 px-3 py-3 rounded-xl border app-border bg-white text-sm font-semibold tabular-nums text-slate-900 focus:outline-none" />
+                  </div>
+                </div>
+                <button onclick="sendPhoneOtp()" class="w-full py-3.5 rounded-2xl app-accent-bg font-bold text-xs shadow-sm">
+                  Send Verification Code →
+                </button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.authStep === "phone_otp") {
+          vp.innerHTML = `
+            <div class="space-y-5 py-2">
+              <button onclick="setAuthStep('phone_entry')" class="text-xs app-accent-text font-bold">← Change Number</button>
+
+              <div class="space-y-1.5">
+                <h2 class="text-xl font-black tracking-tight">Enter 6-digit code</h2>
+                <p class="text-xs app-muted">Sent via SMS to <strong>+1 ${escapeHtml(state.phoneInput)}</strong></p>
+              </div>
+
+              <div class="space-y-3">
+                <input id="inpOtp" type="text" maxlength="6" value="${escapeHtml(state.otpInput)}" oninput="state.otpInput = this.value" placeholder="482910" class="w-full py-3.5 px-4 rounded-2xl border-2 app-border bg-white text-center text-xl font-black tracking-[0.4em] tabular-nums text-slate-900 focus:outline-none" />
+                <button onclick="autofillOtp()" class="w-full py-2 rounded-xl app-accent-soft text-xs font-bold">
+                  Tap to simulate SMS Autofill (482910)
+                </button>
+                <button onclick="completeSignIn('Phone SMS')" class="w-full py-3.5 rounded-2xl app-accent-bg font-bold text-xs shadow-sm">
+                  Verify &amp; Continue →
+                </button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.authStep === "setup_profile") {
+          const trades = [
+            "Handyman",
+            "Plumber",
+            "Electrician",
+            "Landscaper",
+            "Painter",
+            "Contractor",
+            "Other"
+          ];
+          const ratePresets = [15, 25, 55, 100];
+          vp.innerHTML = `
+            <div class="space-y-3.5 py-1">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="setAuthStep('signin')" class="app-accent-text font-bold mr-1">← Sign In</button>
+                  <span class="w-5 h-1.5 rounded-full app-accent-bg"></span>
+                  <span class="w-5 h-1.5 rounded-full bg-slate-200"></span>
+                  <span class="app-muted font-semibold ml-0.5">1 / 2</span>
+                </div>
+                <button onclick="finishOnboarding()" class="app-muted font-bold underline">Skip</button>
+              </div>
+
+              <div>
+                <h2 class="text-lg font-black tracking-tight">Quick starter profile</h2>
+                <p class="text-xs app-muted mt-0.5">Watch your Client Web Bill update live on the right as you type.</p>
+              </div>
+
+              <div class="space-y-3 text-xs">
+                <div class="space-y-1">
+                  <label class="font-bold app-muted">Business or Your Name</label>
+                  <input type="text" value="${escapeHtml(state.profile.businessName)}" oninput="updateProfile('businessName', this.value)" class="w-full px-3 py-2.5 rounded-xl border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+                </div>
+
+                <!-- Primary Trade with Other option -->
+                <div class="space-y-1.5">
+                  <label class="font-bold app-muted">Primary Trade</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${trades.map(name => `
+                      <button type="button" onclick="pickTrade('${name}')" class="px-2.5 py-1.5 rounded-xl font-bold border transition ${state.profile.trade === name ? "app-accent-bg border-transparent" : "app-card"}">
+                        ${name}
+                      </button>
+                    `).join("")}
+                  </div>
+                  ${state.profile.trade === "Other" ? `
+                    <input type="text" value="${escapeHtml(state.profile.customTrade)}" oninput="updateProfile('customTrade', this.value)" placeholder="Enter your trade (e.g. Tile, Welder, Auto)..." class="w-full mt-1 px-3 py-2 rounded-xl border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+                  ` : ""}
+                </div>
+
+                <!-- Default Hourly Rate: 15-25-55-100 presets + Up/Down Steppers + Fill-in-the-blank -->
+                <div class="space-y-1.5">
+                  <label class="font-bold app-muted">Default Hourly Rate ($/hr)</label>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    ${ratePresets.map(r => `
+                      <button type="button" onclick="selectPresetRate(${r})" class="py-1.5 rounded-xl font-extrabold tabular-nums border transition ${Number(state.profile.hourlyDollars) === r ? "app-accent-bg border-transparent shadow-sm" : "app-card"}">$${r}</button>
+                    `).join("")}
+                  </div>
+                  <div class="flex items-center gap-1.5 pt-0.5">
+                    <button type="button" onclick="stepHourlyRate(-5)" class="w-10 h-10 rounded-xl app-card font-black text-sm flex items-center justify-center active:scale-95 transition" title="Decrease by $5">▼</button>
+                    <div class="flex-1 flex items-center px-3 h-10 rounded-xl border app-border bg-white">
+                      <span class="font-extrabold app-muted mr-1">$</span>
+                      <input id="inpHourlyRate" type="number" min="0" value="${state.profile.hourlyDollars}" oninput="updateHourlyRate(this.value)" placeholder="0" class="w-full bg-transparent text-slate-900 font-extrabold text-sm tabular-nums focus:outline-none" />
+                      <span class="text-xs app-muted font-semibold shrink-0">/hr</span>
+                    </div>
+                    <button type="button" onclick="stepHourlyRate(5)" class="w-10 h-10 rounded-xl app-card font-black text-sm flex items-center justify-center active:scale-95 transition" title="Increase by $5">▲</button>
+                  </div>
+                </div>
+
+                <!-- Multi-Bubble License Token Input (iOS Messages recipient pill style) -->
+                <div class="space-y-1">
+                  <label class="font-bold app-muted">Licenses / Certs <span class="font-normal">(Press Enter or + to add bubble)</span></label>
+                  <div onclick="document.getElementById('inpLicenseToken')?.focus()" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl border app-border bg-white flex flex-wrap items-center gap-1.5 cursor-text">
+                    ${state.profile.licenses.map((lic, idx) => `
+                      <span class="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full app-accent-soft font-bold text-xs">
+                        <span>${escapeHtml(lic)}</span>
+                        <button type="button" onclick="event.stopPropagation(); removeLicenseBubble(${idx})" class="w-4 h-4 rounded-full hover:bg-black/10 inline-flex items-center justify-center font-black leading-none" aria-label="Remove ${escapeHtml(lic)}">×</button>
+                      </span>
+                    `).join("")}
+                    <div class="flex items-center flex-1 min-w-[115px] gap-1">
+                      <input id="inpLicenseToken" type="text" value="${escapeHtml(state.profile.licenseDraft)}" oninput="state.profile.licenseDraft = this.value" onkeydown="handleLicenseKeydown(event)" placeholder="${state.profile.licenses.length ? "Add another…" : "e.g. CA-904812"}" class="flex-1 min-w-[80px] bg-transparent text-slate-900 font-semibold text-xs py-0.5 focus:outline-none" />
+                      <button type="button" onclick="event.stopPropagation(); addLicenseBubble()" class="w-6 h-6 rounded-full app-accent-bg font-black text-xs flex items-center justify-center shrink-0" title="Add license bubble">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="setAuthStep('setup_payments')" class="w-full py-3 rounded-2xl app-accent-bg font-bold text-xs shadow-sm">
+                Next: How Clients Pay You →
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.authStep === "setup_payments") {
+          vp.innerHTML = `
+            <div class="space-y-4 py-1">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-6 h-1.5 rounded-full app-accent-bg"></span>
+                  <span class="w-6 h-1.5 rounded-full app-accent-bg"></span>
+                  <span class="app-muted font-semibold ml-1">Step 2 of 2</span>
+                </div>
+                <button onclick="finishOnboarding()" class="app-muted font-bold underline">Skip</button>
+              </div>
+
+              <div>
+                <h2 class="text-lg font-black tracking-tight">Get paid with zero fees</h2>
+                <p class="text-xs app-muted mt-0.5">Add any handles you already use—homeowners get 1-tap pay buttons on every bill.</p>
+              </div>
+
+              <div class="space-y-2.5 text-xs">
+                <div class="p-2.5 rounded-xl app-card flex items-center gap-2.5">
+                  <span class="w-16 font-bold text-sky-700 shrink-0">Venmo</span>
+                  <input type="text" value="${escapeHtml(state.profile.venmo)}" oninput="updateProfile('venmo', this.value)" placeholder="@yourhandle" class="flex-1 bg-transparent text-slate-900 font-semibold focus:outline-none" />
+                </div>
+                <div class="p-2.5 rounded-xl app-card flex items-center gap-2.5">
+                  <span class="w-16 font-bold text-purple-700 shrink-0">Zelle</span>
+                  <input type="text" value="${escapeHtml(state.profile.zelle)}" oninput="updateProfile('zelle', this.value)" placeholder="email or phone" class="flex-1 bg-transparent text-slate-900 font-semibold focus:outline-none" />
+                </div>
+                <div class="p-2.5 rounded-xl app-card flex items-center gap-2.5">
+                  <span class="w-16 font-bold text-emerald-700 shrink-0">Cash App</span>
+                  <input type="text" value="${escapeHtml(state.profile.cashApp)}" oninput="updateProfile('cashApp', this.value)" placeholder="$cashtag" class="flex-1 bg-transparent text-slate-900 font-semibold focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="space-y-1.5 text-xs">
+                <div class="font-bold app-muted">Default Tax Rule (editable per job)</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" onclick="setOnboardingTax('materials_only')" class="py-2 px-1.5 rounded-xl font-bold border ${state.taxMode === "materials_only" ? "app-accent-bg border-transparent" : "app-card"}">Materials Only</button>
+                  <button type="button" onclick="setOnboardingTax('materials_and_labor')" class="py-2 px-1.5 rounded-xl font-bold border ${state.taxMode === "materials_and_labor" ? "app-accent-bg border-transparent" : "app-card"}">All Items</button>
+                  <button type="button" onclick="setOnboardingTax('none')" class="py-2 px-1.5 rounded-xl font-bold border ${state.taxMode === "none" ? "app-accent-bg border-transparent" : "app-card"}">No Tax</button>
+                </div>
+              </div>
+
+              <div class="flex gap-2 pt-1">
+                <button onclick="setAuthStep('setup_profile')" class="px-3.5 py-3 rounded-2xl app-card font-bold text-xs">← Back</button>
+                <button onclick="finishOnboarding()" class="flex-1 py-3 rounded-2xl app-accent-bg font-bold text-xs shadow-sm">Start Billing →</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      if (state.mobileScreen === "dashboard") {
+        const pendingCards = state.clarifications.filter(c => !c.resolved).length;
+        const proOn = isProActive();
+
+        // Live-computed Monthly Totals combining Miller Deck Repair + other Nov jobs
+        const otherJobsBilledCents = 342500;   // Johnson ($620) + Patel ($485) + earlier Nov jobs ($2,320)
+        const otherJobsCostCents = 87100;      // Materials out-of-pocket on other jobs
+        const millerBilledCents = Math.max(0, ledger.subtotalCents - ledger.discountCents);
+        const monthlyBilledCents = otherJobsBilledCents + millerBilledCents;
+        const monthlyCostCents = otherJobsCostCents + ledger.internalMaterialsCostCents;
+        const monthlyNetCents = monthlyBilledCents - monthlyCostCents;
+        const monthlyMarginPct = monthlyBilledCents > 0 ? Math.round((monthlyNetCents / monthlyBilledCents) * 100) : 0;
+
+        const jobCards = [
+          {
+            title: "Miller Deck Repair",
+            client: "Sarah Miller",
+            displayTotalCents: ledger.balanceDueCents,
+            netCents: ledger.internalNetRevenueCents,
+            costCents: ledger.internalMaterialsCostCents,
+            marginPct: ledger.marginPct,
+            statusLabel: pendingCards > 0 ? `${pendingCards} AI check${pendingCards > 1 ? "s" : ""}` : "Ready to Send",
+            statusClass: pendingCards > 0 ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900",
+            clickable: true
+          },
+          {
+            title: "Johnson Water Heater",
+            client: "David Johnson",
+            displayTotalCents: 62000,
+            netCents: 44000,
+            costCents: 18000,
+            marginPct: 71,
+            statusLabel: "Viewed 14m ago",
+            statusClass: "bg-teal-100 text-teal-900",
+            clickable: false
+          },
+          {
+            title: "Patel Cedar Fence Gate",
+            client: "Priya Patel",
+            displayTotalCents: 48500,
+            netCents: 37000,
+            costCents: 11500,
+            marginPct: 76,
+            statusLabel: "Paid via Venmo",
+            statusClass: "bg-emerald-100 text-emerald-900",
+            clickable: false
+          }
+        ];
+
+        vp.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold tracking-tight">Jobs</h2>
+              <p class="text-xs app-muted">${escapeHtml(state.profile.businessName)}</p>
+            </div>
+            <button onclick="switchScreen('account')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${proOn ? "app-accent-gradient" : "app-accent-soft"}">
+              ${proOn ? ICO.spark : ""}
+              <span>${state.tier === "trial" ? `Trial · ${state.trialDaysLeft}d` : state.tier === "pro" ? "Pro" : "Free"}</span>
+            </button>
+          </div>
+
+          ${state.tier === "trial" ? `
+            <div onclick="switchScreen('account')" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-center justify-between gap-2 cursor-pointer">
+              <span><strong>5-Day Free Pro</strong> active · No card on file</span>
+              <span class="font-bold app-accent-text shrink-0">Details</span>
+            </div>
+          ` : ""}
+
+          ${proOn ? `
+            <!-- PRO VISUAL UPGRADE: Live Overall Take-Home & Margin Cockpit -->
+            <div class="p-3.5 rounded-2xl app-accent-gradient space-y-2 shadow-sm">
+              <div class="flex items-center justify-between text-xs app-on-accent-muted">
+                <span class="font-semibold">November Net Take-Home</span>
+                <span class="font-extrabold text-white tabular-nums">${monthlyMarginPct}% Overall Margin</span>
+              </div>
+              <div class="text-2xl font-black tabular-nums tracking-tight">${formatCents(monthlyNetCents)}</div>
+              <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden flex">
+                <div class="h-full bg-emerald-300 transition-all duration-200" style="width: ${monthlyMarginPct}%"></div>
+              </div>
+              <div class="flex justify-between text-xs app-on-accent-muted tabular-nums">
+                <span>Billed: ${formatCents(monthlyBilledCents)}</span>
+                <span>Materials Cost: ${formatCents(monthlyCostCents)}</span>
+              </div>
+            </div>
+          ` : `
+            <!-- FREE TIER: Clean utility summary -->
+            <div class="p-3 rounded-2xl app-card flex items-center justify-between text-xs">
+              <div>
+                <div class="font-bold">3 Active Jobs</div>
+                <div class="app-muted">All core scanning &amp; billing unlocked</div>
+              </div>
+              <button onclick="switchToPro()" class="px-2.5 py-1.5 rounded-lg app-accent-soft font-bold">See Pro</button>
+            </div>
+          `}
+
+          <!-- Job Cards (with Live Per-Job Margin Strip in Pro / 5d Trial) -->
+          <div class="space-y-2.5">
+            ${jobCards.map(job => `
+              <div ${job.clickable ? `onclick="switchScreen('stream')"` : ""} class="p-3.5 rounded-2xl app-card ${job.clickable ? "cursor-pointer hover:border-teal-600/50 transition" : ""} space-y-2 shadow-sm">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-sm truncate">${job.title}</span>
+                    <span class="font-extrabold text-sm tabular-nums shrink-0">${formatCents(job.displayTotalCents)}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs app-muted">
+                    <span>${job.client}</span>
+                    <span class="px-2 py-0.5 rounded-full font-semibold ${job.statusClass}">${job.statusLabel}</span>
+                  </div>
+                </div>
+
+                ${proOn ? `
+                  <!-- Per-Job Margin Strip (Pro / Trial) -->
+                  <div class="pt-2 border-t app-border space-y-1">
+                    <div class="flex items-center justify-between text-xs tabular-nums">
+                      <span class="font-bold text-emerald-800">Net ${formatCents(job.netCents)} <span class="font-normal app-muted">· Cost ${formatCents(job.costCents)}</span></span>
+                      <span class="font-extrabold app-accent-text">${job.marginPct}% margin</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                      <div class="h-full app-accent-bg rounded-full transition-all duration-200" style="width: ${Math.min(100, Math.max(0, job.marginPct))}%"></div>
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "stream") {
+        const activeCards = state.clarifications.filter(c => !c.resolved);
+        const queuedCount = state.evidenceStream.filter(e => e.status === "queued_offline").length;
+
+        vp.innerHTML = `
+          ${renderJobSubHeader(ledger)}
+
+          ${state.processingBanner ? `
+            <div class="p-2.5 rounded-xl ${isProActive() ? "bg-emerald-900 text-emerald-50" : "bg-slate-800 text-slate-100"} text-xs font-semibold flex items-center justify-between">
+              <span>${state.processingBanner}</span>
+              <span class="animate-pulse">●</span>
+            </div>
+          ` : ""}
+
+          ${state.timerSeconds > 0 ? `
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl app-accent-soft text-xs">
+              <span class="font-medium">Timer ready (${formatTimer(state.timerSeconds)})</span>
+              <button onclick="logTimerToLabor()" class="font-bold underline">Log Labor →</button>
+            </div>
+          ` : ""}
+
+          ${queuedCount > 0 ? `
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-center justify-between gap-2">
+              <span><strong>${queuedCount} item(s)</strong> saved safely offline.</span>
+              <button onclick="reconnectAndSync()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold shrink-0">Sync Now</button>
+            </div>
+          ` : ""}
+
+          ${activeCards.map(card => `
+            <div class="p-3 rounded-2xl border-2 border-amber-400 bg-amber-50 text-slate-900 space-y-2 shadow-sm">
+              <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+                <span class="inline-flex items-center gap-1">${ICO.bolt} 1-Tap Agent Check</span>
+                <button onclick="openAgentForReceipt('The Home Depot #4092')" class="underline font-semibold">Discuss</button>
+              </div>
+              <p class="text-xs leading-relaxed">${card.text}</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="resolveCard('${card.id}', 'primary')" class="px-2.5 py-1.5 rounded-lg app-accent-bg text-xs font-bold">${card.primary}</button>
+                <button onclick="resolveCard('${card.id}', 'secondary')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-xs font-semibold">${card.secondary}</button>
+              </div>
+            </div>
+          `).join("")}
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider app-muted">
+              <span>Captured Evidence</span>
+              ${isProActive() && state.standingRuleSaved ? `<span class="text-emerald-700 normal-case">★ Auto-Rules Active</span>` : ""}
+            </div>
+            ${state.evidenceStream.map(ev => `
+              <div ${ev.clickable ? `onclick="switchScreen('triage')"` : ""} class="p-3 rounded-2xl app-card flex items-center justify-between gap-2.5 ${ev.clickable ? "cursor-pointer hover:opacity-95" : ""}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-xs truncate">${ev.title}</span>
+                    ${ev.id === "ev_hd" && ledger.privacyLocked ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-xs font-semibold">🔒 Locked</span>` : ""}
+                    ${isProActive() && ev.speedTag && ev.status === "ready" ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-xs font-semibold">${ev.speedTag}</span>` : ""}
+                  </div>
+                  <div class="text-xs app-muted truncate mt-0.5">${ev.meta}</div>
+                </div>
+                <div class="shrink-0 text-right">
+                  ${ev.status === "queued_offline"
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">Offline</span>`
+                    : ev.clickable
+                      ? `<span class="text-xs font-bold app-accent-text">Triage →</span>`
+                      : `<span class="text-xs text-emerald-700 font-semibold">✓ Added</span>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "agent") {
+        vp.innerHTML = `
+          ${renderJobSubHeader(ledger)}
+
+          <!-- Attached Context Pill -->
+          <div class="px-3 py-2 rounded-xl app-card flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded app-accent-soft font-bold shrink-0">Context</span>
+              <span class="truncate font-semibold">${state.chatContextLabel}</span>
+            </div>
+            <button onclick="switchScreen('triage')" class="app-accent-text font-bold shrink-0">Slip →</button>
+          </div>
+
+          <!-- Quick Conversation Starters -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold app-muted">Try asking your agent:</div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button onclick="sendAgentPrompt('Split the screws 50/50 with another job')" class="px-2.5 py-1.5 rounded-xl app-card font-semibold hover:opacity-80">Split screws 50/50</button>
+              <button onclick="sendAgentPrompt('Apply 15% markup on Home Depot &amp; remember this rule')" class="px-2.5 py-1.5 rounded-xl app-card font-semibold hover:opacity-80">+15% HD + Remember</button>
+              <button onclick="sendAgentPrompt('Give Sarah 10% off labor')" class="px-2.5 py-1.5 rounded-xl app-card font-semibold hover:opacity-80">10% off labor</button>
+              <button onclick="sendAgentPrompt('What is my profit margin right now?')" class="px-2.5 py-1.5 rounded-xl app-card font-semibold hover:opacity-80">Check my margin</button>
+              <button onclick="sendAgentPrompt('Walk me through the bill total')" class="px-2.5 py-1.5 rounded-xl app-card font-semibold hover:opacity-80">Explain total</button>
+            </div>
+          </div>
+
+          <!-- Conversation Thread -->
+          <div class="space-y-2.5 pt-1" id="chatThread">
+            ${state.chatMessages.map(m => m.role === "user" ? `
+              <div class="flex justify-end">
+                <div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-br-sm app-accent-bg text-xs leading-relaxed font-medium space-y-1">
+                  ${m.mediaTag ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 text-xs font-bold">${m.mediaTag}</div>` : ""}
+                  <div>${m.text}</div>
+                </div>
+              </div>
+            ` : `
+              <div class="flex justify-start">
+                <div class="max-w-[92%] p-3 rounded-2xl rounded-bl-sm app-card text-xs leading-relaxed space-y-2 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold app-accent-text">Tally Agent</span>
+                    <span class="text-xs app-muted">${isProActive() ? "⚡ Fast-Lane" : "Standard"}</span>
+                  </div>
+                  <p>${m.text}</p>
+                  ${m.actionSummary ? `
+                    <div class="p-2 rounded-xl app-accent-soft flex items-center justify-between gap-2 font-semibold">
+                      <span>✓ ${m.actionSummary}</span>
+                      ${m.canUndo && state.undoStack.length > 0 ? `<button onclick="undoLast()" class="underline font-bold text-rose-700 shrink-0">Undo</button>` : ""}
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        vp.scrollTop = vp.scrollHeight;
+        return;
+      }
+
+      if (state.mobileScreen === "triage") {
+        const hdItems = state.lineItems.filter(i => i.evidenceId === "ev_hd");
+        const privacyLocked = state.homeDepotPricingMode === "markup";
+
+        vp.innerHTML = `
+          <div class="flex items-center justify-between">
+            <button onclick="switchScreen('stream')" class="text-xs app-accent-text font-bold">← Stream</button>
+            <button onclick="openAgentForReceipt('The Home Depot #4092 ($134.77)')" class="px-2.5 py-1 rounded-lg app-accent-soft text-xs font-bold">💬 Ask Agent About Slip</button>
+          </div>
+
+          <div class="p-3 rounded-2xl app-card space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-extrabold text-sm">The Home Depot #4092</div>
+                <div class="text-xs app-muted">Printed: $134.77 (incl. $10.27 tax)</div>
+              </div>
+              <button onclick="openProofModal('receipt')" class="px-2 py-1 rounded-lg border app-border text-xs font-semibold">View Slip</button>
+            </div>
+
+            <div class="pt-2 border-t app-border space-y-2">
+              <div class="text-xs font-bold">Pricing &amp; Client Proof Privacy</div>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <button onclick="setPricingMode('pass_through')" class="py-2 px-2 rounded-xl font-bold border ${!privacyLocked ? "app-accent-bg border-transparent" : "app-card"}">
+                  At Cost (Show Proof)
+                </button>
+                <button onclick="setPricingMode('markup')" class="py-2 px-2 rounded-xl font-bold border ${privacyLocked ? "app-accent-bg border-transparent" : "app-card"}">
+                  +${state.homeDepotMarkupPct}% Markup 🔒
+                </button>
+              </div>
+
+              ${privacyLocked ? `
+                <div class="p-2.5 rounded-xl bg-slate-900 text-white text-xs space-y-2">
+                  <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1 font-bold">${ICO.lock} Privacy Lock Active</span>
+                    <div class="flex gap-1">
+                      ${[10, 15, 20].map(pct => `
+                        <button onclick="setMarkupPct(${pct})" class="px-2 py-0.5 rounded font-bold ${state.homeDepotMarkupPct === pct ? "bg-emerald-400 text-slate-950" : "bg-slate-700 text-slate-200"}">${pct}%</button>
+                      `).join("")}
+                    </div>
+                  </div>
+                  <p class="text-slate-300 leading-snug">Store receipt image is automatically hidden from Sarah's bill so your cost price stays private.</p>
+                </div>
+              ` : `
+                <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+                  Pass-through mode: Homeowner can tap materials to verify the Home Depot slip.
+                </div>
+              `}
+            </div>
+          </div>
+
+          ${!state.lowConfidenceConfirmed ? `
+            <div class="p-3 rounded-2xl border-2 border-amber-400 bg-amber-50 text-slate-900 space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+                <span class="inline-flex items-center gap-1">${ICO.alert} Blurry Digit Check (72% conf.)</span>
+                <span>Line #3</span>
+              </div>
+              <div class="receipt-paper p-2 rounded-lg border border-amber-300 text-xs flex justify-between">
+                <span>GRK R4 #9X3-1/8 100CT</span>
+                <span class="font-bold underline decoration-wavy decoration-amber-600">$34.98</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="confirmLowConf()" class="flex-1 py-1.5 rounded-lg app-accent-bg text-xs font-bold">Looks Right ($34.98)</button>
+                <button onclick="bumpScrewPrice()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold">Fix to $38.98</button>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider app-muted">Include on Client Bill</div>
+            ${hdItems.map(item => {
+              const billUnit = privacyLocked ? Math.round(item.costCents * (1 + state.homeDepotMarkupPct / 100)) : item.costCents;
+              return `
+                <label class="p-2.5 rounded-xl app-card flex items-start gap-2.5 cursor-pointer ${item.excluded ? "opacity-55" : ""}">
+                  <input type="checkbox" ${!item.excluded ? "checked" : ""} onchange="toggleExclude('${item.id}')" class="mt-0.5 accent-teal-700 w-4 h-4" />
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-bold ${item.excluded ? "line-through" : ""}">${item.description}</div>
+                    <div class="text-xs app-muted font-mono truncate">${item.raw} · qty ${item.qty}</div>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <div class="text-xs font-bold">${formatCents(Math.round(billUnit * item.qty))}</div>
+                    ${privacyLocked && !item.excluded ? `<div class="text-xs text-emerald-700 font-semibold">cost ${formatCents(Math.round(item.costCents * item.qty))}</div>` : ""}
+                  </div>
+                </label>
+              `;
+            }).join("")}
+          </div>
+
+          <button onclick="switchScreen('bill')" class="w-full py-2.5 rounded-xl app-accent-bg text-xs font-bold">Done — Preview Live Bill →</button>
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "bill") {
+        const showProfit = state.billViewMode === "profit";
+        vp.innerHTML = `
+          ${renderJobSubHeader(ledger)}
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1 text-xs">
+              <button onclick="setBillView('client')" class="px-2.5 py-1 rounded-lg font-bold ${!showProfit ? "app-accent-bg" : "app-card"}">Client View</button>
+              <button onclick="setBillView('profit')" class="px-2.5 py-1 rounded-lg font-bold ${showProfit ? "bg-emerald-900 text-white" : "app-card"}">Profit View ${state.tier === "free" ? "🔒" : "★"}</button>
+            </div>
+            ${isProActive() ? `
+              <button onclick="showToast('Exported CSV + Receipt PDF Packet for tax records!')" class="px-2.5 py-1 rounded-lg app-card text-xs font-bold app-accent-text">Tax Export</button>
+            ` : ""}
+          </div>
+
+          ${showProfit ? `
+            <div class="p-3.5 rounded-2xl app-accent-gradient space-y-1.5 text-xs shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-bold uppercase tracking-wider opacity-85">Worker-Only Profit (Pro)</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 font-bold">${ledger.marginPct}% Margin</span>
+              </div>
+              <div class="flex justify-between"><span>Materials Out-of-Pocket</span><span class="tabular-nums">${formatCents(ledger.internalMaterialsCostCents)}</span></div>
+              <div class="flex justify-between"><span>Markup Profit Earned</span><span class="tabular-nums font-bold text-emerald-200">+${formatCents(ledger.internalMarkupProfitCents)}</span></div>
+              <div class="flex justify-between pt-1.5 border-t border-white/20 text-sm font-black">
+                <span>Your Net Take-Home</span>
+                <span class="tabular-nums">${formatCents(ledger.internalNetRevenueCents)}</span>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="p-3.5 rounded-2xl app-card space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs app-muted">Balance Due</div>
+                <div class="text-2xl font-extrabold tabular-nums">${formatCents(ledger.balanceDueCents)}</div>
+              </div>
+              <button onclick="showToast('Shareable web link copied: tally.app/b/miller-deck')" class="px-3 py-2 rounded-xl app-accent-bg text-xs font-bold">Share Bill</button>
+            </div>
+
+            <div class="pt-2 border-t app-border space-y-1.5 text-xs">
+              <div class="flex justify-between app-muted"><span>Labor</span><span class="tabular-nums font-semibold text-slate-900">${formatCents(ledger.laborCents)}</span></div>
+              <div class="flex justify-between app-muted"><span>Materials (${ledger.privacyLocked ? `+${ledger.markupPct}% 🔒` : "At Cost"})</span><span class="tabular-nums font-semibold text-slate-900">${formatCents(ledger.materialsCents)}</span></div>
+              ${ledger.otherCents > 0 ? `<div class="flex justify-between app-muted"><span>Other / Fees</span><span class="tabular-nums font-semibold text-slate-900">${formatCents(ledger.otherCents)}</span></div>` : ""}
+              ${ledger.discountCents > 0 ? `<div class="flex justify-between text-emerald-700 font-semibold"><span>Discount</span><span class="tabular-nums">-${formatCents(ledger.discountCents)}</span></div>` : ""}
+              <div class="flex justify-between app-muted"><span>Tax (${state.taxMode.replaceAll("_", " ")})</span><span class="tabular-nums font-semibold text-slate-900">${formatCents(ledger.taxCents)}</span></div>
+              <div class="flex justify-between app-muted"><span>Deposits Paid</span><span class="tabular-nums font-semibold text-emerald-700">-${formatCents(ledger.paidCents)}</span></div>
+            </div>
+          </div>
+
+          <button onclick="switchScreen('agent')" class="w-full py-2.5 rounded-xl app-accent-soft font-bold text-xs">
+            💬 Want to tweak this bill? Talk to Agent →
+          </button>
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "clients") {
+        const proOn = isProActive();
+        vp.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold tracking-tight">Clients</h2>
+              <p class="text-xs app-muted">Saved homeowners &amp; repeat jobs</p>
+            </div>
+            <button onclick="showToast('New Client sheet opened!')" class="px-2.5 py-1.5 rounded-xl app-accent-bg text-xs font-bold">+ Client</button>
+          </div>
+
+          <div class="space-y-2.5">
+            <div onclick="switchScreen('stream')" class="p-3.5 rounded-2xl app-card cursor-pointer space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm">Sarah Miller</span>
+                <span class="text-xs font-bold app-accent-text">Open Job →</span>
+              </div>
+              <div class="text-xs app-muted">(415) 555-0821 · 412 Oak St</div>
+              ${proOn ? `<div class="pt-1 border-t app-border flex justify-between text-xs"><span class="app-muted">2 jobs · Lifetime billed</span><span class="font-bold tabular-nums">$1,185.00</span></div>` : ""}
+            </div>
+
+            <div class="p-3.5 rounded-2xl app-card space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm">David Johnson</span>
+                <span class="text-xs font-semibold app-muted">1 active</span>
+              </div>
+              <div class="text-xs app-muted">(415) 555-0344 · 89 Pine Ave</div>
+              ${proOn ? `<div class="pt-1 border-t app-border flex justify-between text-xs"><span class="app-muted">1 job · Lifetime billed</span><span class="font-bold tabular-nums">$620.00</span></div>` : ""}
+            </div>
+
+            <div class="p-3.5 rounded-2xl app-card space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm">Priya Patel</span>
+                <span class="text-xs font-semibold text-emerald-700">Paid</span>
+              </div>
+              <div class="text-xs app-muted">(415) 555-0679 · 204 Cedar Ln</div>
+              ${proOn ? `<div class="pt-1 border-t app-border flex justify-between text-xs"><span class="app-muted">3 jobs · Lifetime billed</span><span class="font-bold tabular-nums">$1,940.00</span></div>` : ""}
+            </div>
+          </div>
+
+          ${!proOn ? `
+            <div class="p-3 rounded-xl app-accent-soft text-xs flex items-center justify-between gap-2">
+              <span>Unlock client lifetime totals &amp; auto-fill with Pro.</span>
+              <button onclick="switchToPro()" class="font-bold underline shrink-0">Upgrade</button>
+            </div>
+          ` : ""}
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "settings") {
+        const proOn = isProActive();
+        vp.innerHTML = `
+          <div>
+            <h2 class="text-lg font-extrabold tracking-tight">Settings</h2>
+            <p class="text-xs app-muted">Changes sync live to your Client Web Bill</p>
+          </div>
+
+          <div class="p-3 rounded-2xl app-card space-y-2.5 text-xs">
+            <div class="font-extrabold uppercase tracking-wider app-muted">Business Profile</div>
+            <div class="space-y-1">
+              <label class="font-bold app-muted">Business Name</label>
+              <input type="text" value="${escapeHtml(state.profile.businessName)}" oninput="updateProfile('businessName', this.value)" class="w-full px-3 py-2 rounded-xl border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+            </div>
+
+            <div class="space-y-1">
+              <label class="font-bold app-muted">Default Hourly Rate</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepHourlyRate(-5)" class="w-9 h-9 rounded-xl app-card font-black">▼</button>
+                <div class="flex-1 flex items-center px-3 h-9 rounded-xl border app-border bg-white">
+                  <span class="font-bold app-muted mr-1">$</span>
+                  <input type="number" value="${state.profile.hourlyDollars}" oninput="updateHourlyRate(this.value)" class="w-full bg-transparent text-slate-900 font-extrabold tabular-nums focus:outline-none" />
+                  <span class="app-muted font-semibold">/hr</span>
+                </div>
+                <button type="button" onclick="stepHourlyRate(5)" class="w-9 h-9 rounded-xl app-card font-black">▲</button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label class="font-bold app-muted">Licenses / Certs</label>
+              <div onclick="document.getElementById('inpLicenseToken')?.focus()" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border app-border bg-white flex flex-wrap items-center gap-1.5 cursor-text">
+                ${state.profile.licenses.map((lic, idx) => `
+                  <span class="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full app-accent-soft font-bold text-xs">
+                    <span>${escapeHtml(lic)}</span>
+                    <button type="button" onclick="event.stopPropagation(); removeLicenseBubble(${idx})" class="w-4 h-4 rounded-full hover:bg-black/10 inline-flex items-center justify-center font-black">×</button>
+                  </span>
+                `).join("")}
+                <div class="flex items-center flex-1 min-w-[100px] gap-1">
+                  <input id="inpLicenseToken" type="text" value="${escapeHtml(state.profile.licenseDraft)}" oninput="state.profile.licenseDraft = this.value" onkeydown="handleLicenseKeydown(event)" placeholder="Add license…" class="flex-1 min-w-[70px] bg-transparent text-slate-900 font-semibold text-xs focus:outline-none" />
+                  <button type="button" onclick="event.stopPropagation(); addLicenseBubble()" class="w-6 h-6 rounded-full app-accent-bg font-black text-xs flex items-center justify-center shrink-0">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl app-card space-y-2 text-xs">
+            <div class="font-extrabold uppercase tracking-wider app-muted">Zero-Fee Payment Handles</div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-bold text-sky-700">Venmo</span>
+              <input type="text" value="${escapeHtml(state.profile.venmo)}" oninput="updateProfile('venmo', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-bold text-purple-700">Zelle</span>
+              <input type="text" value="${escapeHtml(state.profile.zelle)}" oninput="updateProfile('zelle', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-bold text-emerald-700">Cash App</span>
+              <input type="text" value="${escapeHtml(state.profile.cashApp)}" oninput="updateProfile('cashApp', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border app-border bg-white text-slate-900 font-semibold focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl app-card space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold uppercase tracking-wider app-muted">Custom Thank-You Note</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${proOn ? "app-accent-soft" : "bg-slate-100 text-slate-600"}">${proOn ? "Pro Active" : "Pro Perk"}</span>
+            </div>
+            <textarea rows="2" ${!proOn ? "disabled" : ""} oninput="updateProfile('footerNote', this.value)" placeholder="Optional note from your business (e.g. Thank you for your business!)" class="w-full px-2.5 py-2 rounded-xl border app-border bg-white text-slate-900 text-xs focus:outline-none ${!proOn ? "opacity-50" : ""}">${escapeHtml(state.profile.footerNote)}</textarea>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.mobileScreen === "account") {
+        const proOn = isProActive();
+        vp.innerHTML = `
+          <div class="flex items-center gap-3 p-3.5 rounded-2xl app-card">
+            <div class="w-12 h-12 rounded-2xl app-accent-gradient flex items-center justify-center font-black text-base">${escapeHtml(getInitials(state.profile.businessName))}</div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm truncate">${escapeHtml(state.profile.businessName)}</div>
+              <div class="text-xs app-muted truncate">+1 ${escapeHtml(state.phoneInput)} · ${escapeHtml(state.profile.trade === "Other" && state.profile.customTrade ? state.profile.customTrade : state.profile.trade)}</div>
+            </div>
+          </div>
+
+          <!-- Plan & 5-Day No-Card Free Pro Trial Card -->
+          ${state.tier === "trial" ? `
+            <div class="p-4 rounded-2xl app-accent-gradient space-y-2.5 shadow-sm text-xs">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-1 font-extrabold text-sm">${ICO.spark} 5-Day Free Pro Trial</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 font-bold">${state.trialDaysLeft} days left</span>
+              </div>
+              <p class="opacity-90 leading-relaxed">
+                <strong>No credit card on file.</strong> Enjoy Branded Studio Bills, ⚡ Batch scanning, Fast-Lane AI, and Profit View. When your trial ends, you automatically move to Free—zero surprise charges and all your jobs stay unlocked.
+              </p>
+              <div class="flex gap-2 pt-1">
+                <button onclick="setTier('pro')" class="flex-1 py-2 rounded-xl bg-white text-slate-900 font-extrabold">Keep Pro ($4.99/mo)</button>
+                <button onclick="setTier('free')" class="px-3 py-2 rounded-xl bg-white/15 font-bold">Preview Free</button>
+              </div>
+            </div>
+          ` : state.tier === "pro" ? `
+            <div class="p-4 rounded-2xl app-accent-gradient space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm">★ Tally Pro Active</span>
+                <span class="font-bold">$4.99/mo</span>
+              </div>
+              <p class="opacity-90">Zero ads, branded studio bills, ⚡ Batch scan, Fast-Lane AI, Profit View &amp; Tax Exports unlocked.</p>
+              <button onclick="setTier('free')" class="px-3 py-1.5 rounded-xl bg-white/15 font-bold">Switch to Free Preview</button>
+            </div>
+          ` : `
+            <div class="p-4 rounded-2xl app-card space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm">Free Utility Plan</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">Active</span>
+              </div>
+              <p class="app-muted leading-relaxed">Unlimited basic jobs, single-scan receipts, voice logs, Agent Chat, and Privacy Lock are always free.</p>
+              <div class="flex gap-2">
+                <button onclick="setTier('pro')" class="flex-1 py-2 rounded-xl app-accent-bg font-bold">Upgrade to Pro ($4.99/mo)</button>
+                <button onclick="setTier('trial')" class="px-3 py-2 rounded-xl app-accent-soft font-bold">5d Trial</button>
+              </div>
+            </div>
+          `}
+
+          <div class="rounded-2xl app-card divide-y app-border text-xs">
+            <button onclick="showToast(isProActive() ? 'Exported 2026 Tax CSV + Receipt PDF Zip!' : 'Tax CSV bundle is a Pro ($4.99/mo) perk')" class="w-full p-3 flex items-center justify-between font-semibold">
+              <span>Export Tax CSV &amp; Receipt Bundle</span>
+              <span class="${proOn ? "app-accent-text font-bold" : "app-muted"}">${proOn ? "Export →" : "Pro 🔒"}</span>
+            </button>
+            <div class="p-3 flex items-center justify-between">
+              <span class="font-semibold">Offline Local Storage</span>
+              <span class="app-muted">12.4 MB cached · Synced</span>
+            </div>
+            <button onclick="switchScreen('auth')" class="w-full p-3 text-left font-bold text-rose-600">
+              Sign Out (Preview Login Screen)
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderClientWebBill(ledger) {
+      const vp = document.getElementById("clientBillViewport");
+      const laborLines = ledger.computedLines.filter(l => l.section === "labor");
+      const materialLines = ledger.computedLines.filter(l => l.section === "materials");
+      const otherLines = ledger.computedLines.filter(l => l.section === "other");
+      const isPro = isProActive();
+
+      const taxLabel = state.taxMode === "none"
+        ? "Sales Tax (0%)"
+        : state.taxMode === "materials_only"
+          ? "Tax (Materials 8.25%)"
+          : "Tax (Materials + Labor 8.25%)";
+
+      vp.innerHTML = `
+        <!-- PRO vs FREE HEADER VISUAL PRESTIGE DIFFERENCE -->
+        ${isPro ? `
+          <div class="p-4 pb-5 app-accent-gradient space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 backdrop-blur flex items-center justify-center font-black text-base tracking-tight">${escapeHtml(getInitials(state.profile.businessName))}</div>
+                <div>
+                  <div class="font-extrabold text-sm tracking-tight">${escapeHtml(state.profile.businessName)}</div>
+                  <div class="text-xs opacity-85">${escapeHtml(state.phoneInput)} · ${escapeHtml(state.profile.zelle)}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white/15">#1042</span>
+            </div>
+            ${state.profile.licenses.length > 0 ? `
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-300/20 border border-emerald-200/30 font-semibold">✓ Licensed &amp; Insured</span>
+                ${state.profile.licenses.map(lic => `
+                  <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 font-semibold">${escapeHtml(lic)}</span>
+                `).join("")}
+              </div>
+            ` : ""}
+            <div class="pt-1 flex items-end justify-between">
+              <div>
+                <div class="text-xs opacity-80 uppercase tracking-wider font-semibold">Balance Due · Miller Deck Repair</div>
+                <div class="text-3xl font-black tabular-nums tracking-tight mt-0.5">${formatCents(ledger.balanceDueCents)}</div>
+              </div>
+              <button onclick="document.getElementById('payStrip').scrollIntoView({behavior:'smooth'})" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-extrabold shadow-sm">Pay Now</button>
+            </div>
+          </div>
+        ` : `
+          <!-- Clean Free Utility Header -->
+          <div class="p-4 pb-2 space-y-3">
+            <div class="flex items-start justify-between pb-3 border-b app-border">
+              <div>
+                <div class="font-bold text-sm">${escapeHtml(state.profile.businessName)}</div>
+                <div class="text-xs app-muted">${state.profile.licenses.length ? `Lic: ${state.profile.licenses.map(escapeHtml).join(", ")} · ` : ""}${escapeHtml(state.phoneInput)}</div>
+              </div>
+              <span class="text-xs font-mono app-muted">#1042</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-end justify-between">
+              <div>
+                <div class="text-xs app-muted">Balance Due · Sarah Miller</div>
+                <div class="text-2xl font-extrabold tabular-nums">${formatCents(ledger.balanceDueCents)}</div>
+              </div>
+              <button onclick="document.getElementById('payStrip').scrollIntoView({behavior:'smooth'})" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Pay</button>
+            </div>
+          </div>
+        `}
+
+        <div class="p-4 space-y-4">
+          <!-- Labor Section -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider app-muted">Labor</div>
+            <div class="rounded-2xl app-card divide-y app-border">
+              ${laborLines.map(line => `
+                <div class="p-3 flex justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold">${line.description}</div>
+                    <div class="app-muted mt-0.5">${line.qty} ${line.unit} @ ${formatCents(line.unitBillable)}/${line.unit}</div>
+                  </div>
+                  <div class="font-bold tabular-nums shrink-0">${formatCents(line.lineBillable)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Materials Section -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider app-muted">Materials</span>
+              ${ledger.privacyLocked
+                ? `<span class="text-xs app-muted">Itemized Materials</span>`
+                : `<button onclick="openProofModal('receipt')" class="inline-flex items-center gap-1 text-xs font-bold app-accent-text">${ICO.receipt} Verify Receipt</button>`}
+            </div>
+            <div class="rounded-2xl app-card divide-y app-border">
+              ${state.homeDepotRolledUp ? `
+                <div class="p-3 flex justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold">Home Depot Deck Hardware &amp; Lumber</div>
+                    <div class="app-muted mt-0.5">${materialLines.length} items rolled up ${!ledger.privacyLocked ? "· Receipt verified" : ""}</div>
+                  </div>
+                  <div class="font-bold tabular-nums shrink-0">${formatCents(ledger.materialsCents)}</div>
+                </div>
+              ` : materialLines.map(line => `
+                <div class="p-3 flex justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold flex items-center gap-1.5">
+                      <span class="truncate">${line.description}</span>
+                      ${line.canShowReceiptProof ? `<button onclick="openProofModal('receipt')" class="px-1.5 py-0.5 rounded app-accent-soft inline-flex items-center shrink-0" title="View verified receipt">${ICO.receipt}</button>` : ""}
+                    </div>
+                    <div class="app-muted mt-0.5">${line.qty} ${line.unit} @ ${formatCents(line.unitBillable)}</div>
+                  </div>
+                  <div class="font-bold tabular-nums shrink-0">${formatCents(line.lineBillable)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          ${otherLines.length > 0 ? `
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider app-muted">Additional Fees</div>
+              <div class="rounded-2xl app-card divide-y app-border">
+                ${otherLines.map(line => `
+                  <div class="p-3 flex justify-between gap-2 text-xs">
+                    <div class="font-bold">${line.description}</div>
+                    <div class="font-bold tabular-nums">${formatCents(line.lineBillable)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <!-- Work Photos: Pro gets rich side-by-side Before/After showcase, Free gets clean compact link -->
+          ${isPro ? `
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider app-muted">Completed Work Showcase</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="openProofModal('work')" class="p-3 rounded-2xl bg-slate-800 text-slate-100 text-left space-y-1 hover:opacity-95">
+                  <span class="px-1.5 py-0.5 rounded bg-white/15 text-xs font-bold">BEFORE</span>
+                  <div class="text-xs text-slate-300 pt-1">Rotted end joist</div>
+                </button>
+                <button onclick="openProofModal('work')" class="p-3 rounded-2xl app-accent-gradient text-left space-y-1 hover:opacity-95">
+                  <span class="px-1.5 py-0.5 rounded bg-white/20 text-xs font-bold">AFTER</span>
+                  <div class="text-xs opacity-90 pt-1">New PT joist + ties</div>
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="p-3 rounded-xl app-card flex items-center justify-between text-xs">
+              <span class="font-semibold">Job Photos (2 attached)</span>
+              <button onclick="openProofModal('work')" class="font-bold app-accent-text underline">View</button>
+            </div>
+          `}
+
+          <!-- Totals -->
+          <div class="p-3.5 rounded-2xl app-card space-y-1.5 text-xs">
+            <div class="flex justify-between app-muted"><span>Subtotal</span><span class="tabular-nums text-slate-900 font-semibold">${formatCents(ledger.subtotalCents)}</span></div>
+            ${ledger.discountCents > 0 ? `<div class="flex justify-between text-emerald-700 font-semibold"><span>Courtesy Discount</span><span class="tabular-nums">-${formatCents(ledger.discountCents)}</span></div>` : ""}
+            <div class="flex justify-between app-muted"><span>${taxLabel}</span><span class="tabular-nums text-slate-900 font-semibold">${formatCents(ledger.taxCents)}</span></div>
+            <div class="flex justify-between app-muted"><span>Less Deposit (Zelle)</span><span class="tabular-nums text-emerald-700 font-semibold">-${formatCents(ledger.paidCents)}</span></div>
+            <div class="flex justify-between pt-2 border-t app-border text-sm font-extrabold">
+              <span>Total Due</span>
+              <span class="tabular-nums">${formatCents(ledger.balanceDueCents)}</span>
+            </div>
+          </div>
+
+          <!-- Zero-Fee Payment Strip + External Link Verification Disclaimer -->
+          <div id="payStrip" class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider app-muted">Zero-Fee Payment Options</div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+              ${state.profile.venmo.trim() ? `<button onclick="showToast('Opening Venmo (${escapeHtml(state.profile.venmo)}) for ${formatCents(ledger.balanceDueCents)}...')" class="py-2.5 rounded-xl bg-sky-600 text-white">Venmo</button>` : ""}
+              ${state.profile.zelle.trim() ? `<button onclick="showToast('Copied Zelle: ${escapeHtml(state.profile.zelle)}')" class="py-2.5 rounded-xl bg-purple-700 text-white">Copy Zelle</button>` : ""}
+              ${state.profile.cashApp.trim() ? `<button onclick="showToast('Opening Cash App (${escapeHtml(state.profile.cashApp)}) for ${formatCents(ledger.balanceDueCents)}...')" class="py-2.5 rounded-xl bg-emerald-700 text-white">Cash App</button>` : ""}
+              <button onclick="showToast('Check payable to: ' + state.profile.businessName)" class="py-2.5 rounded-xl app-card">Check / Cash</button>
+            </div>
+            <p class="text-xs app-muted leading-relaxed pt-1">
+              Note: Tally only links to the contractor's external payment accounts and does not process or verify payments. Confirming account details and payment receipt remains solely between buyer and seller.
+            </p>
+          </div>
+
+          ${isPro && state.profile.footerNote.trim() ? `
+            <div class="p-3 rounded-xl app-accent-soft text-center text-xs font-semibold">
+              ${escapeHtml(state.profile.footerNote)}
+            </div>
+          ` : !isPro ? `
+            <div class="pt-1 text-center text-xs app-muted">
+              Itemized in 30 seconds with <span class="font-bold app-accent-text">Tally</span>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderToolbarState();
+      const ledger = computeLedger();
+      renderMobileScreen(ledger);
+      renderClientWebBill(ledger);
+    }
+
+    function pushUndoSnapshot() {
+      state.undoStack.push(JSON.stringify({
+        discountCents: state.discountCents,
+        lineItems: state.lineItems,
+        homeDepotPricingMode: state.homeDepotPricingMode,
+        homeDepotMarkupPct: state.homeDepotMarkupPct
+      }));
+    }
+
+    // === Conversational Small AI Agent Logic (Deterministic Ledger Tools) ===
+    window.sendAgentPrompt = (rawText) => {
+      const text = rawText.trim();
+      if (!text) return;
+
+      state.chatMessages.push({ id: "u_" + Date.now(), role: "user", text });
+      const lower = text.toLowerCase();
+      const ledgerBefore = computeLedger();
+
+      let replyText = "";
+      let actionSummary = null;
+      let canUndo = false;
+
+      if (lower.includes("50/50") || lower.includes("split") || lower.includes("screw")) {
+        pushUndoSnapshot();
+        const screws = state.lineItems.find(i => i.id === "m3");
+        if (screws) {
+          screws.qty = 0.5;
+          screws.description = "3-Inch Exterior Structural Screws (Half Box)";
+        }
+        const after = computeLedger();
+        replyText = `Done! I updated the Structural Screws box to 0.5 qty on Sarah's bill (saving her ${formatCents(ledgerBefore.balanceDueCents - after.balanceDueCents)}) and noted the other half for your next job.`;
+        actionSummary = "Updated Screws qty 1 -> 0.5";
+        canUndo = true;
+      } else if (lower.includes("15%") || lower.includes("markup") || lower.includes("remember")) {
+        pushUndoSnapshot();
+        state.homeDepotPricingMode = "markup";
+        state.homeDepotMarkupPct = 15;
+        if (isProActive()) {
+          state.standingRuleSaved = true;
+          replyText = "Applied +15% markup to Home Depot materials and snapped the Privacy Lock shut so Sarah won't see your cost slip. Since you're on Pro, I also saved this as a standing rule for future Home Depot receipts!";
+          actionSummary = "+15% Markup · Privacy Lock ON · Rule Saved (Pro)";
+        } else {
+          replyText = "Applied +15% markup to this Home Depot receipt and snapped the Privacy Lock shut so your cost slip stays hidden. (Standing auto-rules across future jobs are part of Pro, but per-receipt markup always works on Free!)";
+          actionSummary = "+15% Markup · Privacy Lock ON (This Job)";
+        }
+        canUndo = true;
+      } else if (lower.includes("10%") || lower.includes("discount")) {
+        pushUndoSnapshot();
+        const laborTotal = state.lineItems.filter(i => !i.excluded && i.section === "labor").reduce((s, i) => s + Math.round(i.qty * i.costCents), 0);
+        const disc = Math.round(laborTotal * 0.10);
+        state.discountCents += disc;
+        replyText = `Added a 10% courtesy discount on labor (-${formatCents(disc)}). The deterministic ledger recalculated sales tax and Balance Due automatically.`;
+        actionSummary = `Applied -${formatCents(disc)} labor discount`;
+        canUndo = true;
+      } else if (lower.includes("margin") || lower.includes("profit")) {
+        if (isProActive()) {
+          replyText = `Right now your subtotal is ${formatCents(ledgerBefore.subtotalCents)} with ${formatCents(ledgerBefore.internalMaterialsCostCents)} out-of-pocket materials (+${formatCents(ledgerBefore.internalMarkupProfitCents)} markup profit). Your net take-home is ${formatCents(ledgerBefore.internalNetRevenueCents)} (${ledgerBefore.marginPct}% margin).`;
+          actionSummary = `Net Take-Home: ${formatCents(ledgerBefore.internalNetRevenueCents)} (${ledgerBefore.marginPct}%)`;
+        } else {
+          replyText = `Your bill total is ${formatCents(ledgerBefore.totalCents)} (${formatCents(ledgerBefore.balanceDueCents)} due after the $150 deposit). Detailed profit & margin coaching is a Pro ($4.99/mo) perk — toggle Pro above to preview it!`;
+        }
+      } else if (lower.includes("explain") || lower.includes("total") || lower.includes("walk")) {
+        replyText = `Here's the exact deterministic math: Labor is ${formatCents(ledgerBefore.laborCents)}, Materials are ${formatCents(ledgerBefore.materialsCents)} (excluding Gatorade & Gloves), Tax is ${formatCents(ledgerBefore.taxCents)}, minus Sarah's $150.00 Zelle deposit = ${formatCents(ledgerBefore.balanceDueCents)} Balance Due.`;
+      } else {
+        pushUndoSnapshot();
+        state.lineItems.push({
+          id: "chat_item_" + Date.now(),
+          section: "other",
+          description: text.length > 42 ? text.slice(0, 42) + "..." : text,
+          qty: 1,
+          unit: "flat",
+          costCents: 2500,
+          taxable: false,
+          excluded: false,
+          evidenceId: null,
+          confidence: 1
+        });
+        replyText = `Got it — I logged "${text}" as a $25.00 line item so you can see how conversational edits update the client bill live. You can tap Undo anytime.`;
+        actionSummary = "Added $25.00 item from chat";
+        canUndo = true;
+      }
+
+      state.chatMessages.push({
+        id: "a_" + Date.now(),
+        role: "agent",
+        text: replyText,
+        actionSummary,
+        canUndo
+      });
+
+      renderAll();
+    };
+
+    window.openAgentForReceipt = (label) => {
+      state.chatContextLabel = label;
+      state.mobileScreen = "agent";
+      renderAll();
+    };
+
+    window.switchScreen = (screen) => {
+      state.mobileScreen = screen;
+      if (screen === "auth") state.authStep = "signin";
+      renderAll();
+    };
+
+    // === Onboarding & Auth Flow Handlers ===
+    window.setAuthStep = (step) => {
+      state.authStep = step;
+      renderAll();
+    };
+
+    window.sendPhoneOtp = () => {
+      state.authStep = "phone_otp";
+      showToast(`SMS code sent to +1 ${state.phoneInput}`);
+      renderAll();
+    };
+
+    window.autofillOtp = () => {
+      state.otpInput = "482910";
+      renderAll();
+    };
+
+    window.completeSignIn = (provider) => {
+      state.authStep = "setup_profile";
+      showToast(`Signed in via ${provider}!`);
+      renderAll();
+    };
+
+    window.updateProfile = (field, val) => {
+      state.profile[field] = val;
+      // Live-update Client Web Bill without losing input focus!
+      renderClientWebBill(computeLedger());
+    };
+
+    window.pickTrade = (tradeName) => {
+      state.profile.trade = tradeName;
+      renderAll();
+    };
+
+    window.selectPresetRate = (rate) => {
+      window.updateHourlyRate(rate);
+      renderAll();
+    };
+
+    window.stepHourlyRate = (delta) => {
+      const next = Math.max(0, (Number(state.profile.hourlyDollars) || 0) + delta);
+      window.updateHourlyRate(next);
+      renderAll();
+    };
+
+    window.updateHourlyRate = (val) => {
+      const parsed = Math.max(0, Number(val) || 0);
+      state.profile.hourlyDollars = parsed;
+      const primaryLabor = state.lineItems.find(i => i.id === "l1");
+      if (primaryLabor) primaryLabor.costCents = Math.round(parsed * 100);
+      renderClientWebBill(computeLedger());
+    };
+
+    window.addLicenseBubble = () => {
+      const raw = (state.profile.licenseDraft || "").replace(/,+$/, "").trim();
+      if (!raw) return;
+      if (!state.profile.licenses.includes(raw)) {
+        state.profile.licenses.push(raw);
+      }
+      state.profile.licenseDraft = "";
+      renderAll();
+      setTimeout(() => document.getElementById("inpLicenseToken")?.focus(), 0);
+    };
+
+    window.removeLicenseBubble = (idx) => {
+      state.profile.licenses.splice(idx, 1);
+      renderAll();
+      setTimeout(() => document.getElementById("inpLicenseToken")?.focus(), 0);
+    };
+
+    window.handleLicenseKeydown = (e) => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        window.addLicenseBubble();
+      } else if (e.key === "Backspace" && !state.profile.licenseDraft && state.profile.licenses.length > 0) {
+        state.profile.licenses.pop();
+        renderAll();
+        setTimeout(() => document.getElementById("inpLicenseToken")?.focus(), 0);
+      }
+    };
+
+    window.setOnboardingTax = (mode) => {
+      state.taxMode = mode;
+      renderAll();
+    };
+
+    window.finishOnboarding = () => {
+      state.tier = "trial";
+      state.trialDaysLeft = 5;
+      state.mobileScreen = "dashboard";
+      showToast(`Welcome, ${state.profile.businessName}! Your 5-day Free Pro trial is active (no card needed).`);
+      renderAll();
+    };
+    window.setTier = (tier) => {
+      state.tier = tier;
+      if (!isProActive() && state.billViewMode === "profit") state.billViewMode = "client";
+      showToast(tier === "trial" ? "Previewing 5-Day No-Card Free Pro Trial!" : tier === "pro" ? "Previewing Paid Pro ($4.99/mo)!" : "Previewing Free Utility Tier!");
+      renderAll();
+    };
+    window.switchToPro = () => window.setTier("pro");
+
+    window.toggleTimer = () => {
+      state.timerRunning = !state.timerRunning;
+      if (state.timerRunning) {
+        timerInterval = setInterval(() => {
+          state.timerSeconds += 1;
+          const el = document.getElementById("timerReadout");
+          if (el) el.textContent = formatTimer(state.timerSeconds);
+        }, 1000);
+      } else clearInterval(timerInterval);
+      renderAll();
+    };
+
+    window.logTimerToLabor = () => {
+      clearInterval(timerInterval);
+      state.timerRunning = false;
+      const hrs = Math.max(0.25, Math.round((state.timerSeconds / 3600) * 4) / 4);
+      state.lineItems.push({
+        id: "timer_" + Date.now(),
+        section: "labor",
+        description: "On-site finish & cleanup (Job Timer)",
+        qty: hrs,
+        unit: "hr",
+        costCents: 8500,
+        taxable: true,
+        excluded: false,
+        evidenceId: null,
+        confidence: 1
+      });
+      state.timerSeconds = 0;
+      showToast(`Logged ${hrs} hrs @ $85/hr to Labor!`);
+      renderAll();
+    };
+
+    window.resolveCard = (cardId, choice) => {
+      const card = state.clarifications.find(c => c.id === cardId);
+      if (!card) return;
+      card.resolved = true;
+      if (card.type === "store_tax" && choice === "primary") {
+        state.homeDepotStoreTaxExempt = true;
+        showToast("Avoided double-tax on Home Depot materials!");
+      } else if (card.type === "rollup" && choice === "secondary") {
+        state.homeDepotRolledUp = true;
+        showToast("Rolled up Home Depot items into 1 clean line!");
+      }
+      renderAll();
+    };
+
+    window.setPricingMode = (mode) => {
+      state.homeDepotPricingMode = mode;
+      showToast(mode === "markup" ? "Privacy Lock ON — receipt hidden from client" : "Pass-Through ON — client can verify receipt");
+      renderAll();
+    };
+
+    window.setMarkupPct = (pct) => { state.homeDepotMarkupPct = pct; renderAll(); };
+    window.toggleExclude = (id) => {
+      const item = state.lineItems.find(i => i.id === id);
+      if (item) item.excluded = !item.excluded;
+      renderAll();
+    };
+    window.confirmLowConf = () => { state.lowConfidenceConfirmed = true; showToast("Confirmed $34.98!"); renderAll(); };
+    window.bumpScrewPrice = () => {
+      const item = state.lineItems.find(i => i.id === "m3");
+      if (item) item.costCents = 3898;
+      state.lowConfidenceConfirmed = true;
+      showToast("Fixed exterior screws to $38.98!");
+      renderAll();
+    };
+
+    window.setBillView = (mode) => {
+      if (mode === "profit" && state.tier === "free") {
+        showToast("Profit & Margin View is a Pro ($4.99/mo) perk — toggle Pro above to preview!");
+        return;
+      }
+      state.billViewMode = mode;
+      renderAll();
+    };
+
+    window.undoLast = () => {
+      const snap = state.undoStack.pop();
+      if (!snap) return;
+      const p = JSON.parse(snap);
+      state.discountCents = p.discountCents;
+      state.lineItems = p.lineItems;
+      state.homeDepotPricingMode = p.homeDepotPricingMode;
+      state.homeDepotMarkupPct = p.homeDepotMarkupPct;
+      showToast("Undid last AI action!");
+      renderAll();
+    };
+
+    window.reconnectAndSync = () => {
+      state.network = "online";
+      let count = 0;
+      state.evidenceStream.forEach(ev => {
+        if (ev.status === "queued_offline") {
+          ev.status = "ready";
+          ev.meta = ev.meta.replace("Queued offline · ", "");
+          if (ev.pendingItem) {
+            state.lineItems.push(ev.pendingItem);
+            delete ev.pendingItem;
+          }
+          count++;
+        }
+      });
+      showToast(`Synced ${count} offline item(s) via ${isProActive() ? "Pro Fast-Lane" : "Standard"} AI!`);
+      renderAll();
+    };
+
+    window.openProofModal = (type) => {
+      const modal = document.getElementById("proofModal");
+      const title = document.getElementById("proofModalTitle");
+      const body = document.getElementById("proofModalBody");
+      if (type === "receipt") {
+        title.textContent = "Verified Store Receipt — Home Depot #4092";
+        body.innerHTML = `
+          <div class="receipt-paper p-3 rounded-xl border border-slate-300 text-xs space-y-1">
+            <div class="text-center font-bold">THE HOME DEPOT #4092</div>
+            <div class="text-center text-slate-500 pb-2 border-b border-dashed border-slate-400">11/20/2026 08:14 AM</div>
+            <div class="flex justify-between"><span>2x SIMP H2.5A HURR TIE</span><span>$49.98</span></div>
+            <div class="flex justify-between"><span>2x 2X8-12FT PT #2 PRIME</span><span>$39.54</span></div>
+            <div class="flex justify-between"><span>1x GRK R4 #9X3-1/8 100CT</span><span>$34.98</span></div>
+            <div class="flex justify-between pt-2 border-t border-dashed border-slate-400"><span>SUBTOTAL</span><span>$124.50</span></div>
+            <div class="flex justify-between"><span>SALES TAX 8.25%</span><span>$10.27</span></div>
+            <div class="flex justify-between font-bold"><span>TOTAL</span><span>$134.77</span></div>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Visible to homeowner only while Pass-Through pricing is enabled.</p>
+        `;
+      } else {
+        title.textContent = "Job Documentation — Before & After";
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-xl bg-slate-800 text-slate-100 p-4 text-center space-y-1">
+              <div class="font-bold">BEFORE</div>
+              <div class="text-slate-300">Water-damaged 2x8 end joist</div>
+            </div>
+            <div class="rounded-xl bg-teal-800 text-white p-4 text-center space-y-1">
+              <div class="font-bold">AFTER</div>
+              <div class="text-teal-100">New PT joist + hurricane ties + flashing</div>
+            </div>
+          </div>
+        `;
+      }
+      modal.classList.remove("hidden");
+    };
+
+    // === Static Controls ===
+    document.querySelectorAll("[data-set-palette]").forEach(btn => {
+      btn.addEventListener("click", () => { state.palette = btn.dataset.setPalette; renderAll(); });
+    });
+    document.querySelectorAll("[data-set-tier]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tier = btn.dataset.setTier;
+        if (state.tier === "free" && state.billViewMode === "profit") state.billViewMode = "client";
+        renderAll();
+      });
+    });
+    document.querySelectorAll("[data-set-net]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.network = btn.dataset.setNet;
+        if (state.network === "online") window.reconnectAndSync();
+        else renderAll();
+      });
+    });
+    document.querySelectorAll("[data-screen]").forEach(btn => {
+      btn.addEventListener("click", () => { state.mobileScreen = btn.dataset.screen; renderAll(); });
+    });
+    document.querySelectorAll("[data-top-tab]").forEach(btn => {
+      btn.addEventListener("click", () => { state.mobileScreen = btn.dataset.topTab; renderAll(); });
+    });
+    document.getElementById("taxModeSelect").addEventListener("change", (e) => { state.taxMode = e.target.value; renderAll(); });
+    document.getElementById("btnBannerUpgrade").addEventListener("click", () => window.switchToPro());
+
+    document.getElementById("agentChatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("agentTextInput");
+      if (input.value.trim()) {
+        window.sendAgentPrompt(input.value);
+        input.value = "";
+      }
+    });
+
+    // Multimodal Agent Composer: Camera Tray + Live Voice Recorder
+    let voiceRecTimer = null;
+    let voiceRecSec = 0;
+
+    function closeCameraTray() {
+      document.getElementById("agentCameraTray").classList.add("hidden");
+    }
+
+    function stopVoiceStrip() {
+      clearInterval(voiceRecTimer);
+      voiceRecTimer = null;
+      voiceRecSec = 0;
+      document.getElementById("agentVoiceStrip").classList.add("hidden");
+    }
+
+    document.getElementById("btnChatCamera").addEventListener("click", () => {
+      stopVoiceStrip();
+      document.getElementById("agentCameraTray").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnChatCamClose").addEventListener("click", closeCameraTray);
+
+    document.getElementById("btnChatSnapReceipt").addEventListener("click", () => {
+      closeCameraTray();
+      const newItem = {
+        id: "chat_rcpt_" + Date.now(),
+        section: "materials",
+        description: "Exterior Wood Sealant (1 Gallon)",
+        qty: 1,
+        unit: "ea",
+        costCents: 4250,
+        taxable: true,
+        excluded: false,
+        evidenceId: null,
+        confidence: 0.97
+      };
+      state.chatMessages.push({
+        id: "u_" + Date.now(),
+        role: "user",
+        mediaTag: "📷 Receipt Photo · Lowe's",
+        text: "Add this sealant receipt to the deck job"
+      });
+
+      if (state.network === "offline") {
+        state.evidenceStream.unshift({
+          id: "ev_chat_off_" + Date.now(),
+          type: "receipt_photo",
+          title: "Lowe's Receipt Photo",
+          meta: "Queued offline · From Agent Chat",
+          speedTag: null,
+          status: "queued_offline",
+          clickable: false,
+          pendingItem: newItem
+        });
+        state.chatMessages.push({
+          id: "a_" + Date.now(),
+          role: "agent",
+          text: "Saved your Lowe's receipt safely offline! As soon as signal returns, I'll parse it and add it to the bill automatically.",
+          actionSummary: "Queued offline in Stream",
+          canUndo: false
+        });
+        showToast("Receipt saved offline from chat!");
+        renderAll();
+        return;
+      }
+
+      pushUndoSnapshot();
+      state.evidenceStream.unshift({
+        id: "ev_chat_rcpt_" + Date.now(),
+        type: "receipt_photo",
+        title: "Lowe's Hardware",
+        meta: "Extracted \"Exterior Wood Sealant (1 Gal)\" ($42.50)",
+        speedTag: isProActive() ? "⚡ 1.0s" : null,
+        status: "ready",
+        clickable: false
+      });
+      state.lineItems.push(newItem);
+      state.chatMessages.push({
+        id: "a_" + Date.now(),
+        role: "agent",
+        text: `Got it! Parsed Lowe's receipt${isProActive() ? " via Fast-Lane (1.0s)" : ""}: 1x Exterior Wood Sealant (1 Gallon) at $42.50. Added to Materials and synced to Sarah's bill.`,
+        actionSummary: "Added Exterior Wood Sealant ($42.50)",
+        canUndo: true
+      });
+      showToast("Parsed receipt directly inside Agent Chat!");
+      renderAll();
+    });
+
+    document.getElementById("btnChatSnapWork").addEventListener("click", () => {
+      closeCameraTray();
+      state.chatMessages.push({
+        id: "u_" + Date.now(),
+        role: "user",
+        mediaTag: "🔨 Work Photo · After",
+        text: "Attach this finished deck photo for Sarah"
+      });
+      state.evidenceStream.unshift({
+        id: "ev_chat_wp_" + Date.now(),
+        type: "work_photo",
+        title: "Work Photo — Sealed Deck",
+        meta: "Attached via Agent Chat",
+        speedTag: null,
+        status: "ready",
+        clickable: false
+      });
+      state.chatMessages.push({
+        id: "a_" + Date.now(),
+        role: "agent",
+        text: "Attached to the Job Documentation gallery on Sarah's web bill so she can inspect the finished work.",
+        actionSummary: "Added Work Photo to Client Bill",
+        canUndo: false
+      });
+      showToast("Attached work photo from Agent Chat!");
+      renderAll();
+    });
+
+    document.getElementById("btnChatMic").addEventListener("click", () => {
+      closeCameraTray();
+      const strip = document.getElementById("agentVoiceStrip");
+      if (!strip.classList.contains("hidden")) {
+        stopVoiceStrip();
+        return;
+      }
+      voiceRecSec = 1;
+      document.getElementById("voiceRecLabel").textContent = "Listening 0:01…";
+      strip.classList.remove("hidden");
+      voiceRecTimer = setInterval(() => {
+        voiceRecSec += 1;
+        document.getElementById("voiceRecLabel").textContent = `Listening 0:${String(voiceRecSec).padStart(2, "0")}…`;
+      }, 1000);
+    });
+
+    document.getElementById("btnCancelVoice").addEventListener("click", () => {
+      stopVoiceStrip();
+      showToast("Voice memo cancelled");
+    });
+
+    document.getElementById("btnStopSendVoice").addEventListener("click", () => {
+      const dur = `0:${String(Math.max(2, voiceRecSec)).padStart(2, "0")}`;
+      stopVoiceStrip();
+
+      const helperItem = {
+        id: "chat_voice_" + Date.now(),
+        section: "labor",
+        description: "Helper labor — Jake (cleanup & stain prep)",
+        qty: 2,
+        unit: "hr",
+        costCents: 4500,
+        taxable: true,
+        excluded: false,
+        evidenceId: null,
+        confidence: 0.99
+      };
+
+      state.chatMessages.push({
+        id: "u_" + Date.now(),
+        role: "user",
+        mediaTag: `🎙️ Voice Note · ${dur}`,
+        text: "\"Jake helped for 2 hours on cleanup and stain prep at 45 an hour\""
+      });
+
+      if (state.network === "offline") {
+        state.evidenceStream.unshift({
+          id: "ev_chat_voff_" + Date.now(),
+          type: "voice_note",
+          title: `Voice Note (${dur})`,
+          meta: "Queued offline · From Agent Chat",
+          speedTag: null,
+          status: "queued_offline",
+          clickable: false,
+          pendingItem: helperItem
+        });
+        state.chatMessages.push({
+          id: "a_" + Date.now(),
+          role: "agent",
+          text: "Voice note saved locally offline. I'll transcribe and log Jake's hours the second you reconnect.",
+          actionSummary: "Voice note queued offline",
+          canUndo: false
+        });
+        showToast("Voice memo queued offline!");
+        renderAll();
+        return;
+      }
+
+      pushUndoSnapshot();
+      state.evidenceStream.unshift({
+        id: "ev_chat_v_" + Date.now(),
+        type: "voice_note",
+        title: `Voice Note (${dur})`,
+        meta: "\"Jake helped 2 hrs cleanup @ $45/hr\"",
+        speedTag: isProActive() ? "⚡ 0.8s" : null,
+        status: "ready",
+        clickable: false
+      });
+      state.lineItems.push(helperItem);
+      state.chatMessages.push({
+        id: "a_" + Date.now(),
+        role: "agent",
+        text: "Logged 2 hrs for Jake (cleanup & stain prep) @ $45/hr = $90.00 under Labor. Sarah's live bill updated right away.",
+        actionSummary: "Added Jake's Labor (+$90.00)",
+        canUndo: true
+      });
+      showToast("Voice memo logged directly from Agent Chat!");
+      renderAll();
+    });
+
+    function simulateReceiptScan(isBatch) {
+      state.mobileScreen = "stream";
+      const itemsToAdd = isBatch
+        ? [
+            { title: "Lowe's Hardware", desc: "Exterior Wood Sealant (1 Gal)", cents: 4250 },
+            { title: "Ace Hardware", desc: "Galvanized Lag Bolts (Box)", cents: 1875 }
+          ]
+        : [{ title: "Lowe's Hardware", desc: "Exterior Wood Sealant (1 Gal)", cents: 4250 }];
+
+      if (state.network === "offline") {
+        itemsToAdd.forEach((entry, idx) => {
+          state.evidenceStream.unshift({
+            id: "ev_off_" + Date.now() + idx,
+            type: "receipt_photo",
+            title: entry.title + " Photo",
+            meta: "Queued offline · Will auto-parse on signal",
+            speedTag: null,
+            status: "queued_offline",
+            clickable: false,
+            pendingItem: { id: "off_" + Date.now() + idx, section: "materials", description: entry.desc, qty: 1, unit: "ea", costCents: entry.cents, taxable: true, excluded: false, evidenceId: null, confidence: 0.96 }
+          });
+        });
+        showToast(`Saved ${itemsToAdd.length} receipt(s) safely offline!`);
+        renderAll();
+        return;
+      }
+
+      // Demonstrate Pro Fast-Lane vs Free Standard processing feel
+      const delayMs = isProActive() ? 350 : 1200;
+      state.processingBanner = isProActive()
+        ? `⚡ Fast-Lane AI parsing ${isBatch ? "2 receipts in parallel" : "receipt"}...`
+        : "Standard Queue parsing receipt (~3.8s)...";
+      renderAll();
+
+      setTimeout(() => {
+        state.processingBanner = null;
+        itemsToAdd.forEach((entry, idx) => {
+          state.evidenceStream.unshift({
+            id: "ev_scan_" + Date.now() + idx,
+            type: "receipt_photo",
+            title: entry.title,
+            meta: `Extracted "${entry.desc}" (${formatCents(entry.cents)})`,
+            speedTag: isProActive() ? "⚡ 1.1s" : null,
+            status: "ready",
+            clickable: false
+          });
+          state.lineItems.push({
+            id: "scan_" + Date.now() + idx,
+            section: "materials",
+            description: entry.desc,
+            qty: 1,
+            unit: "ea",
+            costCents: entry.cents,
+            taxable: true,
+            excluded: false,
+            evidenceId: null,
+            confidence: 0.96
+          });
+        });
+        showToast(isProActive() ? "⚡ Fast-Lane finished in 1.1s!" : "Parsed receipt via Standard Queue!");
+        renderAll();
+      }, delayMs);
+    }
+
+    document.getElementById("btnSnapReceipt").addEventListener("click", () => simulateReceiptScan(false));
+    document.getElementById("btnBatchSnap").addEventListener("click", () => simulateReceiptScan(true));
+
+    document.getElementById("btnVoiceLog").addEventListener("click", () => {
+      state.mobileScreen = "stream";
+      const helperItem = {
+        id: "voice_" + Date.now(),
+        section: "labor",
+        description: "Helper labor — Jake (cleanup & stain prep)",
+        qty: 2,
+        unit: "hr",
+        costCents: 4500,
+        taxable: true,
+        excluded: false,
+        evidenceId: null,
+        confidence: 0.99
+      };
+      if (state.network === "offline") {
+        state.evidenceStream.unshift({
+          id: "ev_v_" + Date.now(),
+          type: "voice_note",
+          title: "Voice Note (0:06)",
+          meta: "Queued offline · \"Jake helped 2 hrs @ $45\"",
+          speedTag: null,
+          status: "queued_offline",
+          clickable: false,
+          pendingItem: helperItem
+        });
+        showToast("Voice memo saved locally offline!");
+      } else {
+        state.evidenceStream.unshift({
+          id: "ev_v_" + Date.now(),
+          type: "voice_note",
+          title: "Voice Note (0:06)",
+          meta: "\"Jake helped 2 hrs cleanup @ $45/hr\"",
+          speedTag: isProActive() ? "⚡ 0.8s" : null,
+          status: "ready",
+          clickable: false
+        });
+        state.lineItems.push(helperItem);
+        showToast("Logged Jake's 2 hrs @ $45/hr (+$90.00)!");
+      }
+      renderAll();
+    });
+
+    document.getElementById("btnDownloadPdf").addEventListener("click", () => showToast("Generating matching PDF for /b/miller-deck..."));
+    document.getElementById("closeProofModal").addEventListener("click", () => document.getElementById("proofModal").classList.add("hidden"));
+    document.getElementById("btnResetDemo").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      state = createInitialState();
+      showToast("Reset interactive mockup!");
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

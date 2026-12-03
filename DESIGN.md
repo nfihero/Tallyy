@@ -67,11 +67,11 @@
 ## Key Screen Architecture (Locked v1)
 
 1. **Auth & Onboarding (No-Friction Entry):**
-   - Sign-In: Monogram mark, punchy headline, 3 clean icon-backed value pills, full-width Apple / Google / Phone OTP buttons, and transparent **"5 days of Pro free — no credit card required"** callout.
+   - Sign-In: Monogram mark, punchy headline, 3 clean icon-backed value pills, full-width Apple / Google / Phone OTP / Email buttons, and transparent **"5 days of Pro free — no credit card required"** callout.
    - Step 1 (Profile): Business Name, Primary Trade chips (incl. `Other` -> inline input), Default Hourly Rate (`$15/$25/$55/$100` presets + `±$5` stepper + fill-in-the-blank), iOS-style multi-bubble License/Cert token field.
    - Step 2 (Payments & Tax): Zero-fee Venmo / Zelle / Cash App handles + default per-category tax rule. Both steps skippable.
-2. **Top App Navigation (`Jobs` | `Clients` | `Settings` | `Account`):**
-   - Clean 4-tab bar at the top of signed-in pages with Forest active underline; hidden during Auth/Onboarding.
+2. **Top App Navigation (`Jobs` | `Clients` | `Account`):**
+   - Clean 3-tab bar at the top of signed-in pages with Forest active underline; hidden during Auth/Onboarding. Business Settings lives cleanly inside `Account` (`Plan & Account | Business Settings` sub-switch) to avoid top-right overlap.
 3. **Jobs Dashboard (Overall + Per-Job Margins in Pro/Trial):**
    - Pro / 5-Day Trial: **Monthly Take-Home & Margin Cockpit** at top (Total Billed, Materials Cost, Net Take-Home, Margin % bar) + **Per-Job Margin strip** (`Net $354 · 74% margin` + proportional bar) integrated cleanly into every job card.
    - Free: Clean active jobs list + subtle bottom banner ad (never modal, never on client bills).
@@ -81,8 +81,10 @@
    - **`Stream`:** Pinned 1-tap Clarification Cards (`Discuss` jumps to Agent), chronological evidence feed with offline sync status.
    - **`Agent`:** Context pill (`Discussing: Home Depot #4092`), quick starter chips, thread with inline **`Applied — Undo`** action receipts, and **Multimodal Composer Bar** (Camera attach tray + Live Mic recorder + Text input).
    - **`Bill`:** Live WYSIWYG preview + `Client View` vs. `Profit View` (Pro/Trial) + `Tax Export`.
-5. **Receipt Triage Sheet:**
-   - Pricing & **Privacy Lock** toggle (`At Cost` w/ proof vs. `+X% Markup` w/ auto-hidden store slip), blurry-digit cropped verification bar, 1-tap exclude checkboxes for personal/other-job items, and `Ask Agent About Slip` jump.
+5. **Receipt Triage & Markup Controls:**
+   - **Changeable Markup %:** Quick chips (`0% / 10% / 15% / 20%`), `− / +` stepper, and fill-in-the-blank `%` input.
+   - **Transparent Mode (Default):** Line items show exact receipt costs, store slip remains verifiable, and any markup > 0% is **always** disclosed clearly as a separate **`Materials Markup Fee (X%)`** line on the customer's bill. Includes an optional `Hide Store Slip` toggle (the markup fee itself still stays disclosed on the bill).
+   - Blurry-digit cropped verification bar, 1-tap exclude checkboxes for personal/other-job items, and `Ask Agent` jump.
 6. **Client Web Bill (`/b/[token]` — Zero Login, Zero Ads):**
    - **Free:** Clean neutral utility invoice + compact photo view + subtle `"Itemized with Tally"` footer.
    - **Pro / Trial:** Deep Forest branded header banner, custom monogram/logo, `Licensed & Insured` + license pills, side-by-side Before/After photo showcase, optional user-authored thank-you note (never default legal/warranty language), zero watermark.

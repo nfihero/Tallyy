@@ -2,19 +2,28 @@ import type { EvidenceItem, JobConfig, LineItem, Payment } from "./schemas";
 
 export interface ComputedLineItem {
   item: LineItem;
+  /** Unit price displayed on the item line (receipt cost in transparent_fee mode) */
   billableUnitCents: number;
   lineCostCents: number;
+  /** Line total before transparent markup fee */
   lineBillableCents: number;
+  /** Explicit disclosed markup fee contributed by this item (always shown as a fee on bill) */
+  lineMarkupFeeCents: number;
   lineProfitCents: number;
   isTaxed: boolean;
-  /** Enforces Privacy Lock: if markup/override > cost or evidence is privacyLocked, proof is NEVER exposed */
+  /** Allows client proof viewing in pass_through and transparent_fee modes unless explicitly hidden */
   effectiveShowProofToClient: boolean;
 }
 
 export interface JobTotals {
   lines: ComputedLineItem[];
   laborSubtotalCents: number;
+  /** Base materials subtotal (at receipt cost / override before disclosed markup fee) */
   materialsSubtotalCents: number;
+  /** Always-disclosed Materials Markup Fee shown clearly on the customer's bill */
+  materialsMarkupFeeCents: number;
+  /** Weighted/effective markup % across marked-up materials (for display label e.g. "15%") */
+  effectiveMarkupPct: number;
   otherSubtotalCents: number;
   subtotalCents: number;
   discountCents: number;
@@ -23,40 +32,45 @@ export interface JobTotals {
   totalCents: number;
   paidCents: number;
   balanceDueCents: number;
-  /** Internal worker-only profit tracking (Materials cost vs. billable + Labor revenue) */
+  /** Internal worker-only profit tracking */
   internalMaterialsCostCents: number;
   internalMarkupProfitCents: number;
   internalNetRevenueCents: number;
 }
 
 /**
- * Deterministic cents-based unit price calculator.
- * Never let an LLM perform arithmetic; all pricing runs through this engine.
+ * Computes the unit price displayed on the line item itself.
+ * For materials with a percentage markup, base items stay at costCents so the
+ * markup is always surfaced transparently as an explicit Materials Markup Fee line.
  */
 export function computeBillableUnitCents(item: LineItem): number {
   if (item.overrideUnitCents !== null) {
     return item.overrideUnitCents;
   }
-  if (item.markupPct <= 0) {
-    return item.costCents;
-  }
-  return Math.round(item.costCents * (1 + item.markupPct / 100));
+  return item.costCents;
 }
 
 /**
- * Enforces the Smart Markup Privacy Lock:
- * If a worker marks up a material item above cost, or marks the source evidence
- * as privacyLocked/markup/hidden, the raw store receipt MUST NEVER be shown to the client.
+ * Computes the explicit markup fee in integer cents for a single material line.
+ */
+export function computeLineMarkupFeeCents(item: LineItem, lineBaseCents: number): number {
+  if (item.section !== "materials" || item.markupPct <= 0) {
+    return 0;
+  }
+  return Math.round((lineBaseCents * item.markupPct) / 100);
+}
+
+/**
+ * In transparent_fee (default) and pass_through modes, receipt proof stays verifiable
+ * because line items match receipt costs and markup is disclosed openly as a fee.
  */
 export function resolveProofVisibility(
   item: LineItem,
-  billableUnitCents: number,
   evidence?: EvidenceItem
 ): boolean {
   if (!item.showProofToClient) return false;
   if (evidence?.privacyLocked) return false;
-  if (evidence && evidence.pricingMode !== "pass_through") return false;
-  if (item.section === "materials" && (item.markupPct > 0 || billableUnitCents > item.costCents)) {
+  if (evidence && (evidence.pricingMode === "hidden" || evidence.pricingMode === "markup")) {
     return false;
   }
   return true;
@@ -79,6 +93,8 @@ export function calculateJobTotals(
 
   let laborSubtotalCents = 0;
   let materialsSubtotalCents = 0;
+  let materialsMarkupFeeCents = 0;
+  let markedUpMaterialsBaseCents = 0;
   let otherSubtotalCents = 0;
   let taxableBaseCents = 0;
   let internalMaterialsCostCents = 0;
@@ -90,25 +106,32 @@ export function calculateJobTotals(
     const billableUnitCents = computeBillableUnitCents(item);
     const lineCostCents = Math.round(item.quantity * item.costCents);
     const lineBillableCents = Math.round(item.quantity * billableUnitCents);
+    const lineMarkupFeeCents = computeLineMarkupFeeCents(item, lineBillableCents);
     const lineProfitCents =
-      item.section === "materials" ? lineBillableCents - lineCostCents : lineBillableCents;
+      item.section === "materials"
+        ? lineBillableCents + lineMarkupFeeCents - lineCostCents
+        : lineBillableCents;
 
     const evidence = item.evidenceId ? evidenceById[item.evidenceId] : undefined;
-    const effectiveShowProofToClient = resolveProofVisibility(item, billableUnitCents, evidence);
+    const effectiveShowProofToClient = resolveProofVisibility(item, evidence);
     const taxed = isItemTaxed(item, job.taxMode);
 
     if (item.section === "labor") {
       laborSubtotalCents += lineBillableCents;
     } else if (item.section === "materials") {
       materialsSubtotalCents += lineBillableCents;
+      materialsMarkupFeeCents += lineMarkupFeeCents;
+      if (lineMarkupFeeCents > 0) {
+        markedUpMaterialsBaseCents += lineBillableCents;
+      }
       internalMaterialsCostCents += lineCostCents;
-      internalMarkupProfitCents += lineBillableCents - lineCostCents;
+      internalMarkupProfitCents += lineBillableCents + lineMarkupFeeCents - lineCostCents;
     } else {
       otherSubtotalCents += lineBillableCents;
     }
 
     if (taxed) {
-      taxableBaseCents += lineBillableCents;
+      taxableBaseCents += lineBillableCents + lineMarkupFeeCents;
     }
 
     computedLines.push({
@@ -116,16 +139,22 @@ export function calculateJobTotals(
       billableUnitCents,
       lineCostCents,
       lineBillableCents,
+      lineMarkupFeeCents,
       lineProfitCents,
       isTaxed: taxed,
       effectiveShowProofToClient
     });
   }
 
-  const subtotalCents = laborSubtotalCents + materialsSubtotalCents + otherSubtotalCents;
+  const effectiveMarkupPct =
+    markedUpMaterialsBaseCents > 0
+      ? Math.round((materialsMarkupFeeCents / markedUpMaterialsBaseCents) * 1000) / 10
+      : 0;
+
+  const subtotalCents =
+    laborSubtotalCents + materialsSubtotalCents + materialsMarkupFeeCents + otherSubtotalCents;
   const discountCents = Math.min(job.discountCents, subtotalCents);
 
-  // Proportionally reduce taxable base if a flat discount applies
   const adjustedTaxableBaseCents =
     subtotalCents > 0
       ? Math.max(0, Math.round(taxableBaseCents * ((subtotalCents - discountCents) / subtotalCents)))
@@ -136,7 +165,6 @@ export function calculateJobTotals(
   const paidCents = payments.reduce((sum, p) => sum + p.amountCents, 0);
   const balanceDueCents = Math.max(0, totalCents - paidCents);
 
-  // Worker's net revenue after out-of-pocket material costs (excluding pass-through tax)
   const internalNetRevenueCents =
     subtotalCents - discountCents - internalMaterialsCostCents;
 
@@ -144,6 +172,8 @@ export function calculateJobTotals(
     lines: computedLines,
     laborSubtotalCents,
     materialsSubtotalCents,
+    materialsMarkupFeeCents,
+    effectiveMarkupPct,
     otherSubtotalCents,
     subtotalCents,
     discountCents,

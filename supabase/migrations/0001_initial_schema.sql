@@ -63,9 +63,9 @@ create table public.evidence_items (
   printed_subtotal_cents integer,
   printed_tax_cents integer,
   printed_total_cents integer,
-  pricing_mode text not null default 'pass_through'
-    check (pricing_mode in ('pass_through', 'markup', 'hidden')),
-  markup_pct numeric(5,2) not null default 0,
+  pricing_mode text not null default 'transparent_fee'
+    check (pricing_mode in ('transparent_fee', 'pass_through', 'markup', 'hidden')),
+  markup_pct numeric(5,2) not null default 15,
   privacy_locked boolean not null default false,
   raw_ai_json jsonb,
   created_at timestamptz not null default now()

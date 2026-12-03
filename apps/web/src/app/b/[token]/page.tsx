@@ -103,6 +103,20 @@ export default async function ClientBillPage({
 
       <div style={{ fontSize: 13, color: "#475569", display: "grid", gap: 6 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Labor</span>
+          <span>{formatCents(totals.laborSubtotalCents)}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Materials (Receipt Cost)</span>
+          <span>{formatCents(totals.materialsSubtotalCents)}</span>
+        </div>
+        {totals.materialsMarkupFeeCents > 0 ? (
+          <div style={{ display: "flex", justifyContent: "space-between", color: "#0f766e", fontWeight: 700 }}>
+            <span>Materials Markup Fee ({totals.effectiveMarkupPct}%)</span>
+            <span>{formatCents(totals.materialsMarkupFeeCents)}</span>
+          </div>
+        ) : null}
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
           <span>Subtotal</span>
           <span>{formatCents(totals.subtotalCents)}</span>
         </div>
@@ -115,6 +129,10 @@ export default async function ClientBillPage({
           <span>-{formatCents(totals.paidCents)}</span>
         </div>
       </div>
+
+      <p style={{ fontSize: 11, color: "#64748b", marginTop: 16, lineHeight: 1.5 }}>
+        Note: Tally only links to the contractor&apos;s external payment accounts and does not process or verify payments. Confirming account details and payment receipt remains solely between buyer and seller.
+      </p>
     </main>
   );
 }

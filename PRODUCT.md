@@ -22,7 +22,7 @@ Turn messy real-world job evidence (crumpled store receipts, short voice memos, 
 
 ## Positioning
 
-Unlike accounting suites (QuickBooks, FreshBooks) that force manual desktop form entry, or basic invoice apps that leave workers decoding cryptic store SKUs (`SIMP H2.5A HURR TIE`), Tally combines a **shoebox-to-bill offline capture stream**, a **small multimodal AI agent**, **100% deterministic integer-cents math**, and a **Smart Markup Privacy Lock** (automatically hiding store receipts from clients whenever a worker applies a material markup while still tracking internal profit margins).
+Unlike accounting suites (QuickBooks, FreshBooks) that force manual desktop form entry, or basic invoice apps that leave workers decoding cryptic store SKUs (`SIMP H2.5A HURR TIE`), Tally combines a **shoebox-to-bill offline capture stream**, a **small multimodal AI agent**, **100% deterministic integer-cents math**, and **Transparent Changeable Markup Fees** (defaulting to transparent mode where items match store receipt costs, store receipts stay verifiable, and any custom markup percentage always appears openly as a `Materials Markup Fee` line on the customer's bill).
 
 ## Operating Context
 
@@ -33,8 +33,8 @@ Unlike accounting suites (QuickBooks, FreshBooks) that force manual desktop form
 
 ## Capabilities and Constraints
 
-- **Auth & Onboarding:** Simple upfront sign-in (Apple / Google / Phone OTP), followed by a fast skippable 2-step starter setup (Business Name, Primary Trade including `Other`, Default Hourly Rate with `15/25/55/100` quick presets + `±$5` stepper + fill-in-the-blank, iOS-style multi-bubble License/Cert tokens, and zero-fee payment handles).
-- **Navigation:** Top page tabs (`Jobs | Clients | Settings | Account`) across the main app; 3-tab job workspace (`Stream | Agent | Bill`) inside a job.
+- **Auth & Onboarding:** Simple upfront sign-in (Apple / Google / Phone OTP / Email), followed by a fast skippable 2-step starter setup (Business Name, Primary Trade including `Other`, Default Hourly Rate with `15/25/55/100` quick presets + `±$5` stepper + fill-in-the-blank, iOS-style multi-bubble License/Cert tokens, and zero-fee payment handles).
+- **Navigation:** Top 3-tab navigation (`Jobs | Clients | Account`, with `Plan & Account` and `Business Settings` cleanly unified inside `Account`); 3-tab job workspace (`Stream | Agent | Bill`) inside a job.
 - **Multimodal Capture:** Offline-first local SQLite queue for receipt photos, work photos, voice notes, and a 1-tap start/stop Job Timer. Camera + Microphone + Text are directly accessible inside the Agent Chat composer as well as the Capture Dock.
 - **Small AI Agent Guardrails:** Never performs final arithmetic. Outputs Zod-validated structured JSON and 1-tap Clarification Cards (`Roll Up`, `Math Mismatch`, `Duplicate`, `Store Tax Double-Tax Guard`, `Blurry Line Crop`). Every AI mutation is logged and 1-tap undoable.
 - **Pricing & Trial Model (Working Baseline — to be finalized after core build):**
@@ -61,7 +61,7 @@ Unlike accounting suites (QuickBooks, FreshBooks) that force manual desktop form
 
 1. **Zero LLM Math:** All totals, markups, per-category taxes, margins, and balances are computed strictly in deterministic integer-cents code (`@tally/ledger`).
 2. **Free Stays Truly Useful:** Pro wins on client-facing prestige, financial margin clarity, and batch speed—never by crippling core single-job billing.
-3. **Never Leak Cost Basis:** Applying a markup automatically engages the Privacy Lock so raw store receipts are hidden from clients by default.
+3. **Radical Markup Transparency:** Workers can set any custom markup percentage (`0%`, `10%`, `15%`, `20%`, stepper, or blank input). Transparent mode is the default—items list at receipt cost, store proof stays verifiable, and any markup > 0% is **always** clearly itemized as a `Materials Markup Fee (X%)` on the customer's bill (with an optional toggle to hide the raw store slip image if desired).
 4. **Job-Site First:** Offline capture works immediately with zero signal; large thumb targets and outdoor legibility outrank decorative ornament.
 5. **One Engine, Clean Expansion:** v1 serves tradespeople exclusively without compromising the schema's ability to unlock Tutors, Group Splits, and Event Planners in v2+.
 

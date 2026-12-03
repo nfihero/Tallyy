@@ -7,7 +7,7 @@ const JOB_ID = "11111111-1111-4111-8111-111111111111";
 const EV_ID = "22222222-2222-4222-8222-222222222222";
 
 describe("@tally/ledger deterministic engine", () => {
-  it("computes labor, marked-up materials, materials-only tax, and enforces Privacy Lock", () => {
+  it("computes transparent disclosed markup fee by default while keeping receipt proof visible", () => {
     const job: JobConfig = {
       id: JOB_ID,
       lensType: "job_materials",
@@ -32,9 +32,9 @@ describe("@tally/ledger deterministic engine", () => {
         printedSubtotalCents: 10000,
         printedTaxCents: 825,
         printedTotalCents: 10825,
-        pricingMode: "markup",
+        pricingMode: "transparent_fee",
         markupPct: 15,
-        privacyLocked: true
+        privacyLocked: false
       }
     };
 
@@ -70,11 +70,11 @@ describe("@tally/ledger deterministic engine", () => {
         quantity: 2,
         unit: "ea",
         costCents: 5000,
-        markupPct: 15, // $57.50 each -> $115.00
+        markupPct: 15, // Base $100.00 + explicit $15.00 Materials Markup Fee
         overrideUnitCents: null,
         taxable: true,
         excluded: false,
-        showProofToClient: true, // Privacy Lock MUST override this to false!
+        showProofToClient: true,
         confidenceScore: 0.98,
         bboxNorm: null,
         sortOrder: 1
@@ -93,7 +93,7 @@ describe("@tally/ledger deterministic engine", () => {
         markupPct: 0,
         overrideUnitCents: null,
         taxable: true,
-        excluded: true, // Excluded personal item
+        excluded: true,
         showProofToClient: false,
         confidenceScore: 0.99,
         bboxNorm: null,
@@ -115,19 +115,81 @@ describe("@tally/ledger deterministic engine", () => {
 
     const totals = calculateJobTotals(job, items, payments, evidence);
 
-    expect(totals.laborSubtotalCents).toBe(34000);      // 4 * $85
-    expect(totals.materialsSubtotalCents).toBe(11500);  // 2 * ($50 * 1.15)
-    expect(totals.subtotalCents).toBe(45500);
-    expect(totals.taxableBaseCents).toBe(11500);        // Materials only!
-    expect(totals.taxCents).toBe(949);                  // round(11500 * 0.0825) = 949
+    expect(totals.laborSubtotalCents).toBe(34000);       // 4 * $85
+    expect(totals.materialsSubtotalCents).toBe(10000);   // Exact receipt cost ($100.00)
+    expect(totals.materialsMarkupFeeCents).toBe(1500);   // Disclosed 15% markup fee ($15.00)
+    expect(totals.effectiveMarkupPct).toBe(15);
+    expect(totals.subtotalCents).toBe(45500);            // $340 + $100 + $15
+    expect(totals.taxableBaseCents).toBe(11500);         // Materials + markup fee
+    expect(totals.taxCents).toBe(949);                   // round(11500 * 0.0825) = 949
     expect(totals.totalCents).toBe(46449);
-    expect(totals.balanceDueCents).toBe(31449);         // $464.49 - $150.00 deposit
+    expect(totals.balanceDueCents).toBe(31449);
     expect(totals.internalMaterialsCostCents).toBe(10000);
     expect(totals.internalMarkupProfitCents).toBe(1500);
 
-    // Privacy lock verification: marked-up material item must NOT expose raw receipt
+    // Transparent mode keeps receipt proof verifiable alongside disclosed markup fee
     const materialLine = totals.lines.find((l) => l.item.section === "materials");
-    expect(materialLine?.effectiveShowProofToClient).toBe(false);
+    expect(materialLine?.effectiveShowProofToClient).toBe(true);
+  });
+
+  it("hides raw receipt proof when privacyLocked is explicitly enabled while still disclosing markup fee", () => {
+    const job: JobConfig = {
+      id: JOB_ID,
+      lensType: "job_materials",
+      title: "Custom Job",
+      clientName: "Alex",
+      status: "draft",
+      taxRateBps: 0,
+      taxMode: "none",
+      discountCents: 0
+    };
+
+    const evidence: Record<string, EvidenceItem> = {
+      [EV_ID]: {
+        id: EV_ID,
+        jobId: JOB_ID,
+        type: "receipt_photo",
+        storageKey: "receipts/hd-2.jpg",
+        localUri: null,
+        status: "ready",
+        vendor: "Home Depot",
+        evidenceDate: "2026-11-20",
+        printedSubtotalCents: 10000,
+        printedTaxCents: 0,
+        printedTotalCents: 10000,
+        pricingMode: "markup",
+        markupPct: 12,
+        privacyLocked: true
+      }
+    };
+
+    const items: LineItem[] = [
+      {
+        id: "44444444-4444-4444-8444-444444444444",
+        jobId: JOB_ID,
+        evidenceId: EV_ID,
+        section: "materials",
+        description: "Copper Pipe",
+        rawDescription: "COPPER 1/2",
+        itemDate: "2026-11-20",
+        quantity: 1,
+        unit: "ea",
+        costCents: 10000,
+        markupPct: 12,
+        overrideUnitCents: null,
+        taxable: false,
+        excluded: false,
+        showProofToClient: true,
+        confidenceScore: 0.98,
+        bboxNorm: null,
+        sortOrder: 0
+      }
+    ];
+
+    const totals = calculateJobTotals(job, items, [], evidence);
+    expect(totals.materialsMarkupFeeCents).toBe(1200);
+    expect(totals.effectiveMarkupPct).toBe(12);
+    expect(totals.lines[0]?.effectiveShowProofToClient).toBe(false);
   });
 
   it("emits double-tax and math-mismatch clarification cards deterministically", () => {
@@ -148,7 +210,7 @@ describe("@tally/ledger deterministic engine", () => {
       currency: "USD",
       printed_subtotal_cents: 5000,
       printed_tax_cents: 400,
-      printed_total_cents: 5900, // $5.00 discrepancy!
+      printed_total_cents: 5900,
       items: [
         {
           raw_description: "SHARKBITE 1/2 TEE",

@@ -8,6 +8,7 @@ dist/
 .expo/
 .turbo/
 build/
+*.tsbuildinfo
 
 # Environment variables
 .env
@@ -27,3 +28,7 @@ android/
 # OS & Editor
 .DS_Store
 *.log
+
+# Redundant local agent symlink mirrors (universal skills live in .agents/skills/)
+.claude/
+agent/

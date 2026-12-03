@@ -21,9 +21,10 @@ export const TaxModeSchema = z.enum([
 ]);
 
 export const PricingModeSchema = z.enum([
-  "pass_through", // Bill at receipt cost; receipt image attachable as client proof
-  "markup",       // Apply markup % or custom override; Privacy Lock auto-hides raw receipt
-  "hidden"        // Internal-only evidence; never shown to client
+  "transparent_fee", // Default: Items shown at receipt cost + explicit disclosed Markup Fee line on bill; receipt proof verifiable
+  "pass_through",    // 0% markup; bill at exact receipt cost with receipt proof attachable
+  "markup",          // Disclosed Markup Fee line with optional hidden raw receipt image
+  "hidden"           // Internal-only evidence; never shown to client
 ]);
 
 export const LineSectionSchema = z.enum(["labor", "materials", "other"]);
@@ -90,9 +91,9 @@ export const EvidenceItemSchema = z.object({
   printedSubtotalCents: z.number().int().nonnegative().nullable().default(null),
   printedTaxCents: z.number().int().nonnegative().nullable().default(null),
   printedTotalCents: z.number().int().nonnegative().nullable().default(null),
-  pricingMode: PricingModeSchema.default("pass_through"),
-  markupPct: z.number().min(0).max(500).default(0),
-  /** Automatically true whenever pricingMode === "markup" or "hidden" */
+  pricingMode: PricingModeSchema.default("transparent_fee"),
+  markupPct: z.number().min(0).max(500).default(15),
+  /** True only when worker explicitly chooses to hide raw receipt image */
   privacyLocked: z.boolean().default(false)
 });
 
