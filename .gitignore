@@ -5,6 +5,7 @@ node_modules/
 # Build outputs
 dist/
 .next/
+next-env.d.ts
 .expo/
 .turbo/
 build/

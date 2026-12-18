@@ -67,7 +67,7 @@
 ## Key Screen Architecture (Locked v1)
 
 1. **Auth & Onboarding (No-Friction Entry):**
-   - Sign-In: Monogram mark, punchy headline, 3 clean icon-backed value pills, full-width Apple / Google / Phone OTP / Email buttons, and transparent **"5 days of Pro free — no credit card required"** callout.
+   - Sign-In (v1.0): Monogram mark, punchy headline, 3 clean icon-backed value pills, full-width Apple / Google / Email Code buttons *(Phone SMS OTP deferred to v1.1)*, and transparent **"5 days of Pro free — no credit card required"** callout.
    - Step 1 (Profile): Business Name, Primary Trade chips (incl. `Other` -> inline input), Default Hourly Rate (`$15/$25/$55/$100` presets + `±$5` stepper + fill-in-the-blank), iOS-style multi-bubble License/Cert token field.
    - Step 2 (Payments & Tax): Zero-fee Venmo / Zelle / Cash App handles + default per-category tax rule. Both steps skippable.
 2. **Top App Navigation (`Jobs` | `Clients` | `Account`):**

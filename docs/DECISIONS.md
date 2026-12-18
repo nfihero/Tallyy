@@ -22,7 +22,7 @@ Complete record of every product, UX, architecture, legal, and monetization deci
 - **Job Workspace Navigation:** **3-tab segmented control** (`Stream` | `Agent` | `Bill`) plus a compact **1-Tap Start/Pause Job Timer** in the job header.
 - **Multimodal Agent Chat Composer:** The chat bar inside `Agent` MUST include **Camera** (receipt photo / work photo attach tray) + **Microphone** (live voice-memo recording strip) + **Text Input** right alongside each other for job-site ease.
 - **Auth & Onboarding Flow:**
-  - **Simple Sign-In Upfront:** **Apple**, **Google**, **Phone Number (SMS OTP)**, and **Email (Inbox Code)**.
+  - **Simple Sign-In Upfront (v1.0):** **Apple**, **Google**, and **Email (6-Digit Inbox Code)** — Phone SMS OTP is deferred to v1.1 to avoid SMS costs and US carrier A2P 10DLC registration delays at launch.
   - Local auth/tier session persisted in `expo-sqlite` (`apps/mobile/src/db/session.ts`) so Fast Refresh and app restarts never kick a signed-in user back to `/auth`.
   - **Skippable 2-Step Starter Setup:**
     - **Step 1 (Profile):** Business/Your Name, Primary Trade chips including **`Other`** (reveals inline custom trade text field), Default Hourly Rate with **`$15 / $25 / $55 / $100`** quick presets + **`− / +` (`±$5`) steppers** + fill-in-the-blank field, and an **iOS-Messages-style Multi-Bubble License/Cert token input** (Return / Comma / `+` creates a Forest pill bubble; Backspace pops the last bubble).
@@ -79,4 +79,5 @@ Complete record of every product, UX, architecture, legal, and monetization deci
   - **Branded Forest Studio Client Bill** (Forest header banner, monogram/logo, `Licensed & Insured` + license pills, side-by-side Before/After work showcase, optional user-authored Thank-You Note).
   - **Overall Monthly Net Take-Home Cockpit + Per-Job Margin strips + Job Profit View**.
   - **`Batch` multi-receipt parallel scan** + **Fast-Lane priority AI** + **Agent Standing Memory / Auto-Rules**.
-  - **Client Lifetime Totals** + **Tax CSV & Receipt PDF Bundle Exports**.
+  - **Client Lifetime Totals** + **Pro Tax CSV Exports** *(Client Web Bill PDF ships in v1.0; zipped multi-receipt PDF bundle deferred to v1.1)*.
+- **Locked v1.0 Backend Stack:** **Supabase** (Postgres + Auth + Private Storage + RLS) + **Next.js 15 on Vercel** (`apps/web`) + **Gemini 2.5 Flash** (`packages/agent`) + **RevenueCat** (Apple/Google IAP) + **Google AdMob** (non-personalized worker-only Free banner).

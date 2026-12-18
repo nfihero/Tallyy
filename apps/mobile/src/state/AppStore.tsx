@@ -63,14 +63,43 @@ interface AppStoreValue {
   jobs: JobRecord[];
   clients: ClientSummary[];
   chatByJobId: Record<string, ChatMessage[]>;
-  signIn: (provider: string, phone?: string) => void;
+  signIn: (provider: string, emailOrPhone?: string) => void;
   completeOnboarding: () => void;
   signOut: () => void;
+  deleteAccount: () => void;
   setPlanTier: (tier: PlanTier) => void;
   updateProfile: (patch: Partial<BusinessProfile>) => void;
   setHourlyRate: (dollars: number) => void;
   addLicense: (raw: string) => void;
   removeLicense: (index: number) => void;
+  createJob: (input: {
+    title: string;
+    clientName: string;
+    clientPhone?: string;
+    clientAddress?: string;
+  }) => string;
+  upsertLineItem: (
+    jobId: string,
+    item: {
+      id?: string;
+      section: LineItem["section"];
+      description: string;
+      quantity: number;
+      unit: LineItem["unit"];
+      costCents: number;
+      taxable: boolean;
+    }
+  ) => void;
+  deleteLineItem: (jobId: string, lineItemId: string) => void;
+  recordPayment: (
+    jobId: string,
+    input: {
+      amountCents: number;
+      method: Payment["method"];
+      paymentType: Payment["paymentType"];
+      note?: string;
+    }
+  ) => void;
   getJobTotals: (jobId: string) => JobTotals | null;
   monthlyMetrics: {
     billedCents: number;
@@ -424,7 +453,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [trialDaysLeft] = useState(5);
   const [profile, setProfile] = useState<BusinessProfile>(INITIAL_PROFILE);
   const [jobs, setJobs] = useState<JobRecord[]>(INITIAL_JOBS);
-  const [clients] = useState<ClientSummary[]>(INITIAL_CLIENTS);
+  const [clients, setClients] = useState<ClientSummary[]>(INITIAL_CLIENTS);
   const [chatByJobId, setChatByJobId] = useState<Record<string, ChatMessage[]>>({
     [MILLER_JOB_ID]: [
       {
@@ -687,6 +716,188 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const createJob = (input: {
+    title: string;
+    clientName: string;
+    clientPhone?: string;
+    clientAddress?: string;
+  }): string => {
+    const newJobId = `77777777-7777-4777-8777-${String(Date.now()).slice(-12)}`;
+    const newJob: JobRecord = {
+      config: {
+        id: newJobId,
+        lensType: "job_materials",
+        title: input.title.trim(),
+        clientName: input.clientName.trim(),
+        status: "draft",
+        taxRateBps: profile.defaultTaxRateBps,
+        taxMode: profile.defaultTaxMode,
+        discountCents: 0
+      },
+      statusNote: "Draft",
+      evidence: [],
+      lineItems: [],
+      payments: []
+    };
+    setJobs((prev) => [newJob, ...prev]);
+
+    setClients((prev) => {
+      const existing = prev.find(
+        (c) => c.name.toLowerCase() === input.clientName.trim().toLowerCase()
+      );
+      if (existing) {
+        return prev.map((c) =>
+          c.id === existing.id ? { ...c, jobCount: c.jobCount + 1, activeJobId: newJobId } : c
+        );
+      }
+      return [
+        {
+          id: `c_${Date.now()}`,
+          name: input.clientName.trim(),
+          phone: input.clientPhone?.trim() || "No phone yet",
+          address: input.clientAddress?.trim() || "Address optional",
+          jobCount: 1,
+          lifetimeBilledCents: 0,
+          activeJobId: newJobId
+        },
+        ...prev
+      ];
+    });
+
+    setChatByJobId((prev) => ({
+      ...prev,
+      [newJobId]: [
+        {
+          id: `m_${Date.now()}`,
+          role: "agent",
+          text: `Ready for ${input.title.trim()}. Snap a receipt, record a voice note, or type an item to build ${input.clientName.trim()}'s bill.`
+        }
+      ]
+    }));
+
+    return newJobId;
+  };
+
+  const upsertLineItem = (
+    jobId: string,
+    input: {
+      id?: string;
+      section: LineItem["section"];
+      description: string;
+      quantity: number;
+      unit: LineItem["unit"];
+      costCents: number;
+      taxable: boolean;
+    }
+  ) => {
+    setJobs((prev) =>
+      prev.map((j) => {
+        if (j.config.id !== jobId) return j;
+        if (input.id) {
+          return {
+            ...j,
+            lineItems: j.lineItems.map((li) =>
+              li.id === input.id
+                ? {
+                    ...li,
+                    section: input.section,
+                    description: input.description.trim(),
+                    quantity: input.quantity,
+                    unit: input.unit,
+                    costCents: input.costCents,
+                    taxable: input.taxable
+                  }
+                : li
+            )
+          };
+        }
+        const created: LineItem = {
+          id: `66666666-6666-4666-8666-${String(Date.now()).slice(-12)}`,
+          jobId,
+          evidenceId: null,
+          section: input.section,
+          description: input.description.trim(),
+          rawDescription: null,
+          itemDate: new Date().toISOString().slice(0, 10),
+          quantity: input.quantity,
+          unit: input.unit,
+          costCents: input.costCents,
+          markupPct: 0,
+          overrideUnitCents: null,
+          taxable: input.taxable,
+          excluded: false,
+          showProofToClient: false,
+          confidenceScore: 1,
+          bboxNorm: null,
+          sortOrder: j.lineItems.length
+        };
+        return { ...j, lineItems: [...j.lineItems, created] };
+      })
+    );
+  };
+
+  const deleteLineItem = (jobId: string, lineItemId: string) => {
+    setJobs((prev) =>
+      prev.map((j) =>
+        j.config.id === jobId
+          ? { ...j, lineItems: j.lineItems.filter((li) => li.id !== lineItemId) }
+          : j
+      )
+    );
+  };
+
+  const recordPayment = (
+    jobId: string,
+    input: {
+      amountCents: number;
+      method: Payment["method"];
+      paymentType: Payment["paymentType"];
+      note?: string;
+    }
+  ) => {
+    if (input.amountCents <= 0) return;
+    setJobs((prev) =>
+      prev.map((j) => {
+        if (j.config.id !== jobId) return j;
+        const nextPayments: Payment[] = [
+          ...j.payments,
+          {
+            id: `55555555-5555-4555-8555-${String(Date.now()).slice(-12)}`,
+            jobId,
+            amountCents: input.amountCents,
+            paymentType: input.paymentType,
+            method: input.method,
+            paidAt: new Date().toISOString(),
+            note: input.note?.trim() || null
+          }
+        ];
+        const evidenceMap: Record<string, EvidenceItem> = {};
+        for (const ev of j.evidence) evidenceMap[ev.id] = ev;
+        const totals = calculateJobTotals(j.config, j.lineItems, nextPayments, evidenceMap);
+        const nextStatus = totals.balanceDueCents === 0 ? "paid" : "partial";
+        const methodLabel = input.method.replace("_", " ");
+        const statusNote =
+          nextStatus === "paid" ? `Paid via ${methodLabel}` : `Partial (${methodLabel})`;
+        return {
+          ...j,
+          config: { ...j.config, status: nextStatus },
+          statusNote,
+          payments: nextPayments
+        };
+      })
+    );
+  };
+
+  const deleteAccount = () => {
+    writeLocalFlag("is_authenticated", "0");
+    writeLocalFlag("plan_tier", "trial");
+    setProfile(INITIAL_PROFILE);
+    setJobs(INITIAL_JOBS);
+    setClients(INITIAL_CLIENTS);
+    setPlanTierState("trial");
+    setIsAuthenticated(false);
+  };
+
   const value: AppStoreValue = {
     isAuthenticated,
     planTier,
@@ -696,8 +907,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     jobs,
     clients,
     chatByJobId,
-    signIn: (_provider, phone) => {
-      if (phone) setProfile((prev) => ({ ...prev, phone }));
+    signIn: (_provider, emailOrPhone) => {
+      if (emailOrPhone && emailOrPhone.includes("@")) {
+        setProfile((prev) => ({ ...prev, zelle: emailOrPhone }));
+      }
     },
     completeOnboarding: () => {
       setPlanTier("trial");
@@ -708,11 +921,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       writeLocalFlag("is_authenticated", "0");
       setIsAuthenticated(false);
     },
+    deleteAccount,
     setPlanTier,
     updateProfile,
     setHourlyRate,
     addLicense,
     removeLicense,
+    createJob,
+    upsertLineItem,
+    deleteLineItem,
+    recordPayment,
     getJobTotals,
     monthlyMetrics,
     setReceiptMarkup,

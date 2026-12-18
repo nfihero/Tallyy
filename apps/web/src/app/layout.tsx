@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tally — Itemized Bill Viewer",
-  description: "Clear, receipt-backed itemized bills for real-world work."
+  title: "Tally — Clear, Itemized Bills for Real-World Work",
+  description:
+    "Zero-login itemized web bills with transparent markup disclosure and verifiable work documentation."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: "system-ui, -apple-system, sans-serif", background: "#f8fafc", color: "#0f172a" }}>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

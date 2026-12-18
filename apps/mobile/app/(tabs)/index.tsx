@@ -1,7 +1,19 @@
 import { formatCents } from "@tally/ledger";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from "react-native";
+import { AppIcon } from "../../src/components/AppIcon";
 import { MarginBar } from "../../src/components/MarginBar";
 import { useAppStore } from "../../src/state/AppStore";
 import { RADIUS, SPACING, TABULAR_NUMS, TOUCH_MIN_HEIGHT } from "../../src/theme/tokens";
@@ -14,20 +26,43 @@ export default function JobsDashboardScreen() {
     profile,
     planTier,
     isProActive,
-    trialDaysLeft,
     jobs,
+    clients,
+    createJob,
     getJobTotals,
     monthlyMetrics,
     addMaterialEntry,
     addLaborEntry
   } = useAppStore();
 
+  const [showNewJob, setShowNewJob] = useState(false);
+  const [newJobTitle, setNewJobTitle] = useState("");
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientPhone, setNewClientPhone] = useState("");
+
   const primaryJobId = jobs[0]?.config.id;
+
+  const handleCreateJob = () => {
+    if (!newJobTitle.trim() || !newClientName.trim()) {
+      Alert.alert("Missing Info", "Enter both a job title and client name.");
+      return;
+    }
+    const createdId = createJob({
+      title: newJobTitle,
+      clientName: newClientName,
+      clientPhone: newClientPhone
+    });
+    setNewJobTitle("");
+    setNewClientName("");
+    setNewClientPhone("");
+    setShowNewJob(false);
+    router.push(`/job/${createdId}`);
+  };
 
   const handleSnapReceipt = () => {
     if (!primaryJobId) return;
     addMaterialEntry(primaryJobId, "Exterior Wood Sealant (1 Gallon)", 4250);
-    Alert.alert("Receipt Parsed", "Added Exterior Wood Sealant ($42.50) to Miller Deck Repair.");
+    Alert.alert("Receipt Parsed", "Added Exterior Wood Sealant ($42.50) to your top job.");
   };
 
   const handleBatchSnap = () => {
@@ -36,7 +71,7 @@ export default function JobsDashboardScreen() {
     addMaterialEntry(primaryJobId, "Galvanized Lag Bolts (Box)", 1875);
     Alert.alert(
       "Batch Fast-Lane Complete",
-      "Parsed 2 receipts in parallel and added both to Miller Deck Repair."
+      "Parsed 2 receipts in parallel and added both to your top job."
     );
   };
 
@@ -50,12 +85,22 @@ export default function JobsDashboardScreen() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerRow}>
-          <View>
+          <View style={styles.flex}>
             <Text style={[styles.title, { color: colors.inkPrimary }]}>Jobs</Text>
             <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
               {profile.businessName}
             </Text>
           </View>
+          <Pressable
+            onPress={() => setShowNewJob(true)}
+            style={({ pressed }) => [
+              styles.newJobBtn,
+              { backgroundColor: colors.accentPrimary, opacity: pressed ? 0.85 : 1 }
+            ]}
+          >
+            <AppIcon name="plus" size={14} color={colors.onAccent} />
+            <Text style={[styles.newJobBtnText, { color: colors.onAccent }]}>New Job</Text>
+          </Pressable>
         </View>
 
         {planTier === "trial" ? (
@@ -66,9 +111,12 @@ export default function JobsDashboardScreen() {
               { backgroundColor: colors.accentTint, borderColor: colors.borderHairline }
             ]}
           >
-            <Text style={[styles.trialStripText, { color: colors.accentDeep }]}>
-              5-Day Free Pro active · No card on file
-            </Text>
+            <View style={styles.inlineRow}>
+              <AppIcon name="spark" size={14} color={colors.accentPrimary} />
+              <Text style={[styles.trialStripText, { color: colors.accentDeep }]}>
+                5-Day Free Pro active · No card on file
+              </Text>
+            </View>
             <Text style={[styles.trialStripLink, { color: colors.accentPrimary }]}>Details</Text>
           </Pressable>
         ) : null}
@@ -139,9 +187,13 @@ export default function JobsDashboardScreen() {
               <Pressable
                 key={job.config.id}
                 onPress={() => router.push(`/job/${job.config.id}`)}
-                style={[
+                style={({ pressed }) => [
                   styles.jobCard,
-                  { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline }
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderHairline,
+                    opacity: pressed ? 0.92 : 1
+                  }
                 ]}
               >
                 <View style={styles.jobTopRow}>
@@ -206,7 +258,7 @@ export default function JobsDashboardScreen() {
         </View>
       </ScrollView>
 
-      {/* Persistent Capture Dock (Single Scan on Free, + Batch on Pro/Trial) */}
+      {/* Persistent Capture Dock (Native SF Symbols / 1.75px SVGs) */}
       <View
         style={[
           styles.captureDock,
@@ -215,39 +267,193 @@ export default function JobsDashboardScreen() {
       >
         <Pressable
           onPress={handleSnapReceipt}
-          style={[styles.dockPrimary, { backgroundColor: colors.accentPrimary }]}
+          style={({ pressed }) => [
+            styles.dockPrimary,
+            { backgroundColor: colors.accentPrimary, opacity: pressed ? 0.85 : 1 }
+          ]}
         >
+          <AppIcon name="camera" size={16} color={colors.onAccent} />
           <Text style={[styles.dockPrimaryText, { color: colors.onAccent }]}>Snap Receipt</Text>
         </Pressable>
 
         <Pressable
           onPress={handleVoiceLog}
-          style={[styles.dockSecondary, { backgroundColor: colors.accentTint }]}
+          style={({ pressed }) => [
+            styles.dockSecondary,
+            { backgroundColor: colors.accentTint, opacity: pressed ? 0.8 : 1 }
+          ]}
         >
+          <AppIcon name="mic" size={16} color={colors.accentPrimary} />
           <Text style={[styles.dockSecondaryText, { color: colors.accentPrimary }]}>Voice Log</Text>
         </Pressable>
 
         {isProActive ? (
           <Pressable
             onPress={handleBatchSnap}
-            style={[styles.dockBatch, { backgroundColor: colors.accentDeep }]}
+            style={({ pressed }) => [
+              styles.dockBatch,
+              { backgroundColor: colors.accentDeep, opacity: pressed ? 0.85 : 1 }
+            ]}
           >
+            <AppIcon name="layers" size={15} color={colors.onAccent} />
             <Text style={[styles.dockBatchText, { color: colors.onAccent }]}>Batch</Text>
           </Pressable>
         ) : null}
       </View>
+
+      {/* + New Job Modal Sheet */}
+      <Modal
+        visible={showNewJob}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowNewJob(false)}
+      >
+        <KeyboardAvoidingView
+          style={[styles.modalRoot, { backgroundColor: colors.bgCanvas }]}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <View
+            style={[
+              styles.modalHeader,
+              { backgroundColor: colors.bgSurface, borderBottomColor: colors.borderHairline }
+            ]}
+          >
+            <Pressable onPress={() => setShowNewJob(false)} hitSlop={8}>
+              <Text style={[styles.modalCancel, { color: colors.inkSecondary }]}>Cancel</Text>
+            </Pressable>
+            <Text style={[styles.modalTitle, { color: colors.inkPrimary }]}>New Job</Text>
+            <Pressable onPress={handleCreateJob} hitSlop={8}>
+              <Text style={[styles.modalSave, { color: colors.accentPrimary }]}>Create</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.inkSecondary }]}>Job Title</Text>
+              <TextInput
+                value={newJobTitle}
+                onChangeText={setNewJobTitle}
+                placeholder="e.g. Kitchen Faucet Replacement"
+                placeholderTextColor={colors.inkSecondary}
+                style={[
+                  styles.modalInput,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderHairline,
+                    color: colors.inkPrimary
+                  }
+                ]}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.inkSecondary }]}>
+                Pick Existing Client (or type below)
+              </Text>
+              <View style={styles.clientChipRow}>
+                {clients.map((c) => {
+                  const selected = newClientName.toLowerCase() === c.name.toLowerCase();
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => {
+                        setNewClientName(c.name);
+                        setNewClientPhone(c.phone);
+                      }}
+                      style={[
+                        styles.clientChip,
+                        {
+                          backgroundColor: selected ? colors.accentPrimary : colors.bgSurface,
+                          borderColor: selected ? colors.accentPrimary : colors.borderHairline
+                        }
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.clientChipText,
+                          { color: selected ? colors.onAccent : colors.inkPrimary }
+                        ]}
+                      >
+                        {c.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.inkSecondary }]}>Client Name</Text>
+              <TextInput
+                value={newClientName}
+                onChangeText={setNewClientName}
+                placeholder="e.g. Jordan Taylor"
+                placeholderTextColor={colors.inkSecondary}
+                style={[
+                  styles.modalInput,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderHairline,
+                    color: colors.inkPrimary
+                  }
+                ]}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.inkSecondary }]}>
+                Client Phone (Optional)
+              </Text>
+              <TextInput
+                keyboardType="phone-pad"
+                value={newClientPhone}
+                onChangeText={setNewClientPhone}
+                placeholder="(415) 555-0148"
+                placeholderTextColor={colors.inkSecondary}
+                style={[
+                  styles.modalInput,
+                  TABULAR_NUMS,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderHairline,
+                    color: colors.inkPrimary
+                  }
+                ]}
+              />
+            </View>
+
+            <Pressable
+              onPress={handleCreateJob}
+              style={[styles.modalSubmitBtn, { backgroundColor: colors.accentPrimary }]}
+            >
+              <Text style={[styles.modalSubmitText, { color: colors.onAccent }]}>
+                Create Job &amp; Start Capturing
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  flex: { flex: 1 },
   scrollContent: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: SPACING.xxl },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: SPACING.sm },
   title: { fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
   subtitle: { fontSize: 13, marginTop: 2 },
-  planPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill },
-  planPillText: { fontSize: 12, fontWeight: "800" },
+  newJobBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: RADIUS.md
+  },
+  newJobBtnText: { fontSize: 13, fontWeight: "800" },
+  inlineRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   trialStrip: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -312,27 +518,74 @@ const styles = StyleSheet.create({
     borderTopWidth: 1
   },
   dockPrimary: {
-    flex: 1.2,
+    flex: 1.25,
     minHeight: TOUCH_MIN_HEIGHT,
     borderRadius: RADIUS.md,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 6
   },
   dockPrimaryText: { fontSize: 13, fontWeight: "800" },
   dockSecondary: {
     flex: 1,
     minHeight: TOUCH_MIN_HEIGHT,
     borderRadius: RADIUS.md,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 6
   },
   dockSecondaryText: { fontSize: 13, fontWeight: "800" },
   dockBatch: {
     minHeight: TOUCH_MIN_HEIGHT,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5
+  },
+  dockBatchText: { fontSize: 13, fontWeight: "800" },
+  modalRoot: { flex: 1 },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md + 2,
+    borderBottomWidth: 1
+  },
+  modalCancel: { fontSize: 14, fontWeight: "600" },
+  modalTitle: { fontSize: 16, fontWeight: "800" },
+  modalSave: { fontSize: 14, fontWeight: "800" },
+  modalBody: { padding: SPACING.lg, gap: SPACING.lg },
+  fieldGroup: { gap: SPACING.sm },
+  fieldLabel: { fontSize: 12, fontWeight: "700" },
+  modalInput: {
+    minHeight: TOUCH_MIN_HEIGHT + 2,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  clientChipRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
+  clientChip: {
+    paddingHorizontal: 12,
+    minHeight: 36,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center"
   },
-  dockBatchText: { fontSize: 13, fontWeight: "800" }
+  clientChipText: { fontSize: 12, fontWeight: "700" },
+  modalSubmitBtn: {
+    minHeight: TOUCH_MIN_HEIGHT + 4,
+    borderRadius: RADIUS.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: SPACING.sm
+  },
+  modalSubmitText: { fontSize: 15, fontWeight: "800" }
 });

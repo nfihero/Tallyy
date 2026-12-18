@@ -31,7 +31,8 @@ export default function AccountScreen() {
     setHourlyRate,
     addLicense,
     removeLicense,
-    signOut
+    signOut,
+    deleteAccount
   } = useAppStore();
 
   const [section, setSection] = useState<AccountSection>("overview");
@@ -51,6 +52,24 @@ export default function AccountScreen() {
   const handleSignOut = () => {
     signOut();
     router.replace("/auth");
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account Permanently?",
+      "This permanently removes your Tally profile, local jobs, receipts, and business settings. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete Account",
+          style: "destructive",
+          onPress: () => {
+            deleteAccount();
+            router.replace("/auth");
+          }
+        }
+      ]
+    );
   };
 
   return (
@@ -219,16 +238,16 @@ export default function AccountScreen() {
             <Pressable
               onPress={() =>
                 Alert.alert(
-                  isProActive ? "Tax Bundle Exported" : "Pro Perk",
+                  isProActive ? "Tax CSV Exported" : "Pro Perk",
                   isProActive
-                    ? "Generated 2026 Tax CSV + Receipt PDF Zip."
-                    : "Tax CSV & Receipt Bundle exports are included in Pro ($4.99/mo)."
+                    ? "Generated 2026 Tax CSV summary for your accountant."
+                    : "Pro Tax CSV exports are included in Pro ($4.99/mo)."
                 )
               }
               style={[styles.listRow, { borderBottomColor: colors.borderHairline }]}
             >
               <Text style={[styles.listLabel, { color: colors.inkPrimary }]}>
-                Export Tax CSV &amp; Receipt Bundle
+                Export Pro Tax CSV
               </Text>
               <Text
                 style={[
@@ -247,8 +266,17 @@ export default function AccountScreen() {
               <Text style={[styles.listMeta, { color: colors.inkSecondary }]}>Synced · SQLite</Text>
             </View>
 
-            <Pressable onPress={handleSignOut} style={styles.listRowLast}>
-              <Text style={[styles.signOutText, { color: colors.statusDanger }]}>Sign Out</Text>
+            <Pressable
+              onPress={handleSignOut}
+              style={[styles.listRow, { borderBottomColor: colors.borderHairline }]}
+            >
+              <Text style={[styles.listLabel, { color: colors.inkPrimary }]}>Sign Out</Text>
+            </Pressable>
+
+            <Pressable onPress={handleDeleteAccount} style={styles.listRowLast}>
+              <Text style={[styles.signOutText, { color: colors.statusDanger }]}>
+                Delete Account
+              </Text>
             </Pressable>
           </View>
         </View>

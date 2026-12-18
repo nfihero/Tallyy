@@ -29,9 +29,9 @@ Tradespeople lose hours every week decoding crumpled hardware store receipts, fo
 | **Tax & Branding** | **Per-Category Tax** (`Materials Only` vs. `Materials + Labor` + store receipt double-tax detection) + Business Header (Name, Phone, optional License #, Logo). |
 | **Bill Delivery** | **Shareable Web Bill Link** (tap-to-zoom work/receipt photos, `"Viewed"` read-receipt) + **1-Tap Matching PDF Download** via SMS/Email. |
 | **Payments** | **Zero-Fee Payment Strip** (Venmo, Cash App, PayPal deep links; tap-to-copy Zelle/Check info; custom URL) + manual **Record Payment / Deposit** tracking. Stripe Connect deferred to v2. |
-| **Tech Stack** | **React Native (Expo)** (iOS + Android) + **Next.js** Web Bill Viewer + Postgres/Object Storage. |
+| **Tech Stack** | **React Native (Expo SDK 58)** (iOS + Android) + **Next.js 15 on Vercel** + **Supabase** (Postgres, Auth, Storage, RLS) + **Gemini 2.5 Flash** + **RevenueCat** + **AdMob**. |
 | **AI & Offline** | **Offline-First Capture Queue** (tiny OS-native blur/edge check + local SQLite/file cache) + **Cloud Small Multimodal Model (Flash-class)** + **100% Deterministic Math Engine**. |
-| **Auth & Onboarding** | **Simple Sign-In Upfront** (Apple / Google / Phone OTP / Email) + skippable 2-step setup (`Other` trade, `$15/$25/$55/$100` rate stepper, iOS-style multi-bubble License tokens, zero-fee handles) -> persisted in SQLite. |
+| **Auth & Onboarding** | **Simple Sign-In Upfront (v1.0):** **Apple / Google / Email Code** *(Phone SMS OTP deferred to v1.1)* + skippable 2-step setup (`Other` trade, `$15/$25/$55/$100` rate stepper, iOS-style multi-bubble License tokens, zero-fee handles) -> persisted in SQLite. |
 | **Monetization** | **Low-Cost, Accessible Model + 5-Day No-Card Free Pro Trial**: Every new account starts with **5 days of full Pro free with zero credit card required**, then automatically drops to the 100% functional Free tier (never locks jobs) unless the user chooses to keep Pro (working baseline **\$4.99/mo or \$45/yr**). Free has subtle in-app banner ads *(never on client bills)* + small watermark. |
 
 ---
@@ -271,7 +271,7 @@ erDiagram
 | **Smart Markup & Privacy Lock** | Manual per-receipt markup & auto-privacy lock | **Agent Standing Memory / Auto-Rules** + **Job Profit View** + **Monthly Take-Home & Margin Cockpit** |
 | **In-App Ads** | Subtle, non-intrusive banner ad in worker's app *(strictly NEVER on client-facing bills)* | **Zero Ads** |
 | **Client Bill Branding & Polish** | Clean monochrome utility invoice, compact photo link, small `"Itemized with Tally"` footer | **Branded Forest Studio Header**, custom logo, **`✓ Licensed & Insured`** badge, **Before/After Photo Showcase**, optional user-authored **Thank-You Note** *(never default warranty text)*, zero watermark |
-| **Business & Tax Power Tools** | Basic job list | **Client History Directory** + **CSV & Zip/PDF Receipt-Bundle Exports** (tax-time ready) |
+| **Business & Tax Power Tools** | Basic job list | **Client History Directory** + **Pro Tax CSV Export** *(zipped multi-receipt PDF bundle deferred to v1.1)* |
 
 ### Unit Economics Sanity Check
 - **AI Cost:** Flash-class multimodal inference costs ~**\$0.001 – \$0.002** per receipt/voice note. A busy solo handyman capturing **80 inputs/month** costs ~**\$0.12 – \$0.16/month** in AI API calls.

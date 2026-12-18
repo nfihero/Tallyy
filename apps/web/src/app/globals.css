@@ -1,0 +1,210 @@
+:root {
+  --bg-canvas: #f4f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #ebf1ee;
+  --border-hairline: #d7e2dc;
+  --ink-primary: #0d1f1c;
+  --ink-secondary: #4a615c;
+  --accent-primary: #0f766e;
+  --accent-deep: #0b4f4a;
+  --accent-tint: #e3f2ef;
+  --on-accent: #ffffff;
+  --on-accent-muted: #c7eae4;
+  --status-profit: #047857;
+  --status-profit-bg: #d1fae5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #091311;
+    --bg-surface: #10201d;
+    --bg-subtle: #162a26;
+    --border-hairline: #1e3530;
+    --ink-primary: #ecfdf5;
+    --ink-secondary: #9bb5ae;
+    --accent-primary: #14b8a6;
+    --accent-deep: #0f766e;
+    --accent-tint: #133630;
+    --on-accent: #ffffff;
+    --on-accent-muted: #a7f3d0;
+    --status-profit: #34d399;
+    --status-profit-bg: #064e3b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(15, 118, 110, 0.22);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-shell {
+  max-width: 560px;
+  margin: 24px auto 48px;
+  padding: 0 16px;
+}
+
+.bill-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px -18px rgba(11, 79, 74, 0.25);
+}
+
+.pro-banner {
+  background: linear-gradient(145deg, #0b4f4a 0%, #0f766e 100%);
+  color: #ffffff;
+  padding: 24px 22px;
+}
+
+.free-header {
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.section-wrap {
+  padding: 20px 22px;
+  display: grid;
+  gap: 20px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin: 0 0 8px;
+}
+
+.group-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.line-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.line-row:last-child {
+  border-bottom: none;
+}
+
+.pay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pay-btn {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.pay-btn:hover {
+  opacity: 0.92;
+}
+
+.pay-btn:active {
+  transform: scale(0.98);
+}
+
+.proof-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 19, 17, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.proof-dialog {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+}
+
+.receipt-slip {
+  background: repeating-linear-gradient(0deg, #fffdf7, #fffdf7 24px, #f5f0e4 25px);
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  border: 1px solid #d6d3c4;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.no-print {
+  display: block;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #0d1f1c;
+  }
+  .bill-shell {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+  }
+  .bill-sheet {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

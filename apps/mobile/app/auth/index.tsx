@@ -14,6 +14,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppIcon } from "../../src/components/AppIcon";
 import { HourlyRatePicker } from "../../src/components/HourlyRatePicker";
 import { LicenseTokenInput } from "../../src/components/LicenseTokenInput";
 import { isSupabaseConfigured, supabase } from "../../src/lib/supabase";
@@ -23,8 +24,6 @@ import { useTheme } from "../../src/theme/useTheme";
 
 type AuthStep =
   | "signin"
-  | "phone_entry"
-  | "phone_otp"
   | "email_entry"
   | "email_otp"
   | "setup_profile"
@@ -54,7 +53,6 @@ export default function AuthAndOnboardingScreen() {
   } = useAppStore();
 
   const [step, setStep] = useState<AuthStep>("signin");
-  const [phoneInput, setPhoneInput] = useState(profile.phone);
   const [emailInput, setEmailInput] = useState(profile.zelle.includes("@") ? profile.zelle : "");
   const [otpCode, setOtpCode] = useState("");
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
@@ -76,57 +74,7 @@ export default function AuthAndOnboardingScreen() {
           return;
         }
       }
-      signIn(provider, phoneInput);
-      setStep("setup_profile");
-    } finally {
-      setBusyProvider(null);
-    }
-  };
-
-  const handleSendPhoneCode = async () => {
-    const cleaned = phoneInput.trim();
-    if (!cleaned) {
-      Alert.alert("Phone Required", "Enter your mobile number to receive a 6-digit code.");
-      return;
-    }
-    setBusyProvider("phone");
-    setAuthBanner(null);
-    try {
-      if (isSupabaseConfigured && supabase) {
-        const digits = cleaned.replace(/\D/g, "");
-        const e164 = digits.startsWith("1") ? `+${digits}` : `+1${digits}`;
-        const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
-        if (error) {
-          Alert.alert("SMS Error", error.message);
-          return;
-        }
-      } else {
-        setAuthBanner("Local Preview Mode: use code 482910 (connect Supabase in .env for real SMS).");
-      }
-      setOtpCode("");
-      setStep("phone_otp");
-    } finally {
-      setBusyProvider(null);
-    }
-  };
-
-  const handleVerifyPhoneOtp = async () => {
-    setBusyProvider("phone_verify");
-    try {
-      if (isSupabaseConfigured && supabase) {
-        const digits = phoneInput.replace(/\D/g, "");
-        const e164 = digits.startsWith("1") ? `+${digits}` : `+1${digits}`;
-        const { error } = await supabase.auth.verifyOtp({
-          phone: e164,
-          token: otpCode.trim(),
-          type: "sms"
-        });
-        if (error) {
-          Alert.alert("Invalid Code", error.message);
-          return;
-        }
-      }
-      signIn("phone", phoneInput);
+      signIn(provider);
       setStep("setup_profile");
     } finally {
       setBusyProvider(null);
@@ -149,7 +97,7 @@ export default function AuthAndOnboardingScreen() {
           return;
         }
       } else {
-        setAuthBanner("Local Preview Mode: use code 482910 (connect Supabase in .env for real email).");
+        setAuthBanner("Local Preview Mode: use code 482910 (connect Supabase in .env for live email).");
       }
       setOtpCode("");
       setStep("email_otp");
@@ -172,8 +120,7 @@ export default function AuthAndOnboardingScreen() {
           return;
         }
       }
-      updateProfile({ zelle: emailInput.trim() || profile.zelle });
-      signIn("email");
+      signIn("email", emailInput.trim());
       setStep("setup_profile");
     } finally {
       setBusyProvider(null);
@@ -214,13 +161,20 @@ export default function AuthAndOnboardingScreen() {
                 </Text>
 
                 <View style={styles.pillRow}>
-                  {["Scan Slips", "Voice Hours", "Hide Markups"].map((pill) => (
+                  {(
+                    [
+                      { icon: "receipt", label: "Scan Slips" },
+                      { icon: "mic", label: "Voice Hours" },
+                      { icon: "check", label: "Transparent Fees" }
+                    ] as const
+                  ).map((pill) => (
                     <View
-                      key={pill}
+                      key={pill.label}
                       style={[styles.valuePill, { backgroundColor: colors.accentTint }]}
                     >
+                      <AppIcon name={pill.icon} size={13} color={colors.accentPrimary} />
                       <Text style={[styles.valuePillText, { color: colors.accentPrimary }]}>
-                        {pill}
+                        {pill.label}
                       </Text>
                     </View>
                   ))}
@@ -239,8 +193,8 @@ export default function AuthAndOnboardingScreen() {
                     ]}
                   >
                     <Text style={[styles.devNoteText, { color: colors.statusWarningInk }]}>
-                      Preview Auth Mode — tap any option below to step through sign-in &amp;
-                      onboarding. Add Supabase keys in .env to enable live OAuth/SMS.
+                      Preview Auth Mode — tap Apple, Google, or Email below to test onboarding. Add
+                      Supabase keys in .env to enable live sign-in.
                     </Text>
                   </View>
                 ) : null}
@@ -286,31 +240,18 @@ export default function AuthAndOnboardingScreen() {
 
                 <Pressable
                   disabled={busyProvider !== null}
-                  onPress={() => setStep("phone_entry")}
+                  onPress={() => setStep("email_entry")}
                   style={({ pressed }) => [
                     styles.primaryBtn,
                     { backgroundColor: colors.accentPrimary, opacity: pressed ? 0.85 : 1 }
                   ]}
                 >
-                  <Text style={[styles.primaryBtnText, { color: colors.onAccent }]}>
-                    Continue with Phone Number
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  disabled={busyProvider !== null}
-                  onPress={() => setStep("email_entry")}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    {
-                      backgroundColor: colors.accentTint,
-                      opacity: pressed ? 0.8 : 1
-                    }
-                  ]}
-                >
-                  <Text style={[styles.primaryBtnText, { color: colors.accentPrimary }]}>
-                    Continue with Email
-                  </Text>
+                  <View style={styles.btnInnerRow}>
+                    <AppIcon name="mail" size={16} color={colors.onAccent} />
+                    <Text style={[styles.primaryBtnText, { color: colors.onAccent }]}>
+                      Continue with Email
+                    </Text>
+                  </View>
                 </Pressable>
 
                 <View
@@ -331,131 +272,6 @@ export default function AuthAndOnboardingScreen() {
                   Automatically reverts to Free (never locks your jobs) · Zero payment fees
                 </Text>
               </View>
-            </View>
-          ) : null}
-
-          {step === "phone_entry" ? (
-            <View style={styles.stepWrap}>
-              <Pressable onPress={() => setStep("signin")} hitSlop={8}>
-                <Text style={[styles.backLink, { color: colors.accentPrimary }]}>← Back</Text>
-              </Pressable>
-              <Text style={[styles.stepTitle, { color: colors.inkPrimary }]}>
-                Enter your mobile number
-              </Text>
-              <Text style={[styles.stepSub, { color: colors.inkSecondary }]}>
-                We&apos;ll text a 6-digit login code. No passwords to forget on a job site.
-              </Text>
-
-              <View style={styles.phoneRow}>
-                <View
-                  style={[
-                    styles.countryCode,
-                    { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline }
-                  ]}
-                >
-                  <Text style={[styles.countryText, { color: colors.inkPrimary }]}>+1</Text>
-                </View>
-                <TextInput
-                  keyboardType="phone-pad"
-                  value={phoneInput}
-                  onChangeText={setPhoneInput}
-                  placeholder="(415) 555-0194"
-                  placeholderTextColor={colors.inkSecondary}
-                  style={[
-                    styles.textInput,
-                    styles.flex,
-                    TABULAR_NUMS,
-                    {
-                      backgroundColor: colors.bgSurface,
-                      borderColor: colors.borderHairline,
-                      color: colors.inkPrimary
-                    }
-                  ]}
-                />
-              </View>
-
-              <Pressable
-                disabled={busyProvider !== null}
-                onPress={handleSendPhoneCode}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: colors.accentPrimary, opacity: pressed ? 0.85 : 1 }
-                ]}
-              >
-                {busyProvider === "phone" ? (
-                  <ActivityIndicator color={colors.onAccent} />
-                ) : (
-                  <Text style={[styles.primaryBtnText, { color: colors.onAccent }]}>
-                    Send Verification Code
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          ) : null}
-
-          {step === "phone_otp" ? (
-            <View style={styles.stepWrap}>
-              <Pressable onPress={() => setStep("phone_entry")} hitSlop={8}>
-                <Text style={[styles.backLink, { color: colors.accentPrimary }]}>
-                  ← Change Number
-                </Text>
-              </Pressable>
-              <Text style={[styles.stepTitle, { color: colors.inkPrimary }]}>
-                Enter 6-digit code
-              </Text>
-              <Text style={[styles.stepSub, { color: colors.inkSecondary }]}>
-                Sent via SMS to +1 {phoneInput}
-              </Text>
-
-              {authBanner ? (
-                <View style={[styles.devNote, { backgroundColor: colors.accentTint }]}>
-                  <Text style={[styles.devNoteText, { color: colors.accentDeep }]}>
-                    {authBanner}
-                  </Text>
-                </View>
-              ) : null}
-
-              <TextInput
-                keyboardType="number-pad"
-                maxLength={6}
-                value={otpCode}
-                onChangeText={setOtpCode}
-                placeholder="482910"
-                placeholderTextColor={colors.inkSecondary}
-                style={[
-                  styles.otpInput,
-                  TABULAR_NUMS,
-                  {
-                    backgroundColor: colors.bgSurface,
-                    borderColor: colors.borderHairline,
-                    color: colors.inkPrimary
-                  }
-                ]}
-              />
-
-              {!isSupabaseConfigured ? (
-                <Pressable
-                  onPress={() => setOtpCode("482910")}
-                  style={[styles.softBtn, { backgroundColor: colors.accentTint }]}
-                >
-                  <Text style={[styles.softBtnText, { color: colors.accentPrimary }]}>
-                    Autofill Preview Code (482910)
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
-                disabled={busyProvider !== null}
-                onPress={handleVerifyPhoneOtp}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: colors.accentPrimary, opacity: pressed ? 0.85 : 1 }
-                ]}
-              >
-                <Text style={[styles.primaryBtnText, { color: colors.onAccent }]}>
-                  Verify &amp; Continue
-                </Text>
-              </Pressable>
             </View>
           ) : null}
 
@@ -605,6 +421,28 @@ export default function AuthAndOnboardingScreen() {
                   onChangeText={(txt) => updateProfile({ businessName: txt })}
                   style={[
                     styles.textInput,
+                    {
+                      backgroundColor: colors.bgSurface,
+                      borderColor: colors.borderHairline,
+                      color: colors.inkPrimary
+                    }
+                  ]}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { color: colors.inkSecondary }]}>
+                  Contact Phone on Bills (Optional)
+                </Text>
+                <TextInput
+                  keyboardType="phone-pad"
+                  value={profile.phone}
+                  onChangeText={(txt) => updateProfile({ phone: txt })}
+                  placeholder="(415) 555-0194"
+                  placeholderTextColor={colors.inkSecondary}
+                  style={[
+                    styles.textInput,
+                    TABULAR_NUMS,
                     {
                       backgroundColor: colors.bgSurface,
                       borderColor: colors.borderHairline,
@@ -831,7 +669,14 @@ const styles = StyleSheet.create({
   heroHeading: { fontSize: 28, fontWeight: "900", letterSpacing: -0.6, lineHeight: 34 },
   heroCopy: { fontSize: 14, lineHeight: 20 },
   pillRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
-  valuePill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill },
+  valuePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill
+  },
   valuePillText: { fontSize: 12, fontWeight: "700" },
   authButtons: { gap: SPACING.sm + 2 },
   devNote: {
@@ -848,6 +693,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: SPACING.lg
   },
+  btnInnerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   primaryBtnText: { fontSize: 15, fontWeight: "800" },
   secondaryBtn: {
     minHeight: TOUCH_MIN_HEIGHT + 4,
@@ -878,16 +724,6 @@ const styles = StyleSheet.create({
   backLink: { fontSize: 14, fontWeight: "700" },
   stepTitle: { fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
   stepSub: { fontSize: 13, lineHeight: 19, marginTop: -8 },
-  phoneRow: { flexDirection: "row", gap: SPACING.sm },
-  countryCode: {
-    height: TOUCH_MIN_HEIGHT + 4,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  countryText: { fontSize: 15, fontWeight: "700" },
   textInput: {
     minHeight: TOUCH_MIN_HEIGHT + 2,
     borderRadius: RADIUS.md,

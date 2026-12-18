@@ -45,8 +45,7 @@ flowchart LR
    - Add `0002_rls_and_storage.sql`: Row-Level Security policies for **all** child tables (`rate_presets`, `evidence_items`, `line_items`, `clarification_cards`, `payments`, `bill_views`, `agent_audit_log`) scoped via `job.user_id = auth.uid()`, plus private encrypted `evidence` storage bucket + signed URL rules.
    - Add `trial_started_at` and `trial_ends_at` (`now() + interval '5 days'`) columns on `public.users` so the 5-day no-card Pro trial is enforced server-side (cannot be reset by reinstalling).
 2. **Live Authentication (`apps/mobile`):**
-   - Wire Email OTP and Phone SMS OTP (Supabase + Twilio/MessageBird) end-to-end.
-   - Add native Sign in with Apple (`expo-apple-authentication` — **mandatory by Apple** whenever third-party login like Google is offered!) and Google Sign-In (`expo-auth-session` / native Google SDK).
+   - Wire **Email OTP** (Supabase), native **Sign in with Apple** (`expo-apple-authentication` — mandatory whenever Google is offered), and **Google Sign-In** (`expo-auth-session` / native Google SDK). *(Phone SMS OTP deferred to v1.1 to avoid US carrier A2P 10DLC registration delays.)*
    - Auto-create `public.users` profile row on first login with `trial_ends_at = now() + 5 days`.
 3. **Full Local SQLite Repository (`apps/mobile/src/db/`):**
    - Run `LOCAL_SQLITE_MIGRATIONS` on app boot; persist Jobs, Clients, Evidence, LineItems, Payments, Profile, and `upload_queue` locally using client-generated UUIDv7s.
@@ -89,9 +88,9 @@ flowchart LR
    - Tap-to-zoom receipt & work photo lightbox (using short-lived signed Storage URLs).
    - Working zero-fee deep links (`venmo://paycharge?...`, Cash App `$cashtag/amount`, PayPal.me, 1-tap Copy Zelle handle, Check payable-to card) + **mandatory buyer/seller verification disclaimer**.
    - Record anonymous view event in `bill_views` -> updates `"Viewed Xm ago"` in the worker's mobile app!
-2. **Matching PDF Export (`/api/bills/[token]/pdf`):**
-   - Render `/b/[token]?print=1` via headless Chromium/Playwright (or `@react-pdf/renderer` for fast serverless cold starts on Vercel) matching the web bill cleanly.
-   - Add Pro **Tax CSV & Receipt PDF Zip Bundle** export route (`/api/exports/tax`).
+2. **Matching PDF & Pro Tax CSV Export (`/api/bills/[token]/pdf`, `/api/exports/tax`):**
+   - Render `/b/[token]?print=1` cleanly for Client PDF download.
+   - Ship Pro **Tax CSV Export** in v1.0 *(defer zipped multi-receipt PDF bundle to v1.1)*.
 3. **Production Web Hosting & Legal Pages:**
    - Deploy `apps/web` to Vercel (or Cloudflare/EAS Hosting) on your custom domain (e.g., `tally.app`).
    - Publish required **`/privacy`**, **`/terms`**, and **`/support`** pages (strictly required by Apple App Store & Google Play Review!).
