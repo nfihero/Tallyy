@@ -8,6 +8,7 @@ This repository is the single source of truth for **Tally (working title)**, a s
 - [DESIGN.md](./DESIGN.md) — Finalized **Forest Craft** v1 visual design system (Light & Dark tokens, typography, iconography, adaptive iOS/Android rules).
 - [docs/DECISIONS.md](./docs/DECISIONS.md) — Complete log of every product, UX, legal, pricing, and architecture decision made so far.
 - [docs/PROGRESS.md](./docs/PROGRESS.md) — Current build status (what is live vs. stubbed) and ordered next milestones.
+- [docs/RELEASE_ROADMAP.md](./docs/RELEASE_ROADMAP.md) — Gate-by-gate engineering & launch plan from current prototype to App Store / Play Store v1.0 release.
 - [docs/product_spec.md](./docs/product_spec.md) — Full Product & Technical Blueprint (PRD, AI tool contracts, DB schema, roadmap).
 - [docs/interactive_mockup.html](./docs/interactive_mockup.html) — Self-contained interactive front-end design workbench (open in any browser).
 

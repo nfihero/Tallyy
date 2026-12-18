@@ -22,6 +22,9 @@
       "expo-router",
       "expo-sqlite",
       "expo-camera"
-    ]
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }
