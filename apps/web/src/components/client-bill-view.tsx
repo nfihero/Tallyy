@@ -354,7 +354,9 @@ export function ClientBillView(props: ClientBillProps) {
             <section>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <h2 className="section-title" style={{ margin: 0 }}>
-                  Materials (Receipt Cost)
+                  {hasVisibleReceipt && receiptSummary.storeSlipVisible
+                    ? "Materials (Receipt Cost)"
+                    : "Materials"}
                 </h2>
                 {hasVisibleReceipt && receiptSummary.storeSlipVisible ? (
                   <button

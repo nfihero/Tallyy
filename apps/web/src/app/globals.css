@@ -185,10 +185,6 @@ a:focus-visible {
   padding: 14px;
 }
 
-.no-print {
-  display: block;
-}
-
 @media print {
   body {
     background: #ffffff;
